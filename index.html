@@ -119,7 +119,7 @@
                     기본 120문항 (<span id="mode-builtin-count">120</span>)
                 </button>
                 <button type="button" data-mode="past" onclick="setExamMode('past')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
-                    역대 기출 모드 (<span id="mode-past-count">0</span>)
+                    기출 (<span id="mode-past-count">0</span>)
                 </button>
                 <button type="button" data-mode="predicted" onclick="setExamMode('predicted')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
                     예상문제 모드 (<span id="mode-pred-count">0</span>)
@@ -903,7 +903,7 @@
             const modeLabel = mode === 'builtin120'
                 ? '기본 120문항'
                 : mode === 'past'
-                    ? '역대 기출 모드'
+                    ? '기출'
                     : mode === 'predicted'
                         ? '예상문제 생성 모드'
                         : '기출+예상 통합 모드';
