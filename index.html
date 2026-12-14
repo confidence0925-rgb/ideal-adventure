@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .option-card {
+            transition: all 0.15s ease-in-out;
+        }
+        .option-card:hover:not(.disabled-opt) {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 CBT 헤더 -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-base shrink-0">
+                    CBT
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">CBT</h1>
+                    <p id="header-subtitle" class="text-xs text-slate-300 truncate">과목별 분리 저장 · 기출/수업자료 입력 및 예상문제 생성</p>
+                </div>
+            </div>
+
+            <!-- 실시간 통계 & 모달 버튼 -->
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <div class="bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
+                    <span class="text-slate-400">진행</span>
+                    <span id="header-progress" class="font-bold text-white">0 / 120</span>
+                </div>
+                <div class="bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
+                    <span class="text-slate-400">정답률</span>
+                    <span id="header-accuracy" class="font-bold text-emerald-400">0%</span>
+                </div>
+                <button type="button" onclick="showHostingModal()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                    웹 링크 만들기
+                </button>
+                <button type="button" onclick="showReportModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                    결과 리포트
+                </button>
+            </div>
+        </div>
+        <div class="w-full bg-slate-800 h-1.5">
+            <div id="top-progress-bar" class="bg-blue-500 h-1.5 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- 과목 선택 & 추가/삭제 바 -->
+    <div class="bg-slate-100 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                <label for="subject-select" class="text-xs sm:text-sm font-bold text-slate-700 shrink-0">과목 선택:</label>
+                <select id="subject-select" onchange="switchSubject(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-900 outline-none focus:border-blue-600 min-w-[190px]">
+                </select>
+                <div class="flex items-center gap-1.5">
+                    <input id="new-subject-name" type="text" placeholder="새 과목명 (예: 병리학)" onkeydown="if(event.key==='Enter'){event.preventDefault();createNewSubject();}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:border-blue-600 w-40 sm:w-48">
+                    <button type="button" onclick="createNewSubject()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                        + 과목 추가
+                    </button>
+                    <button type="button" id="btn-delete-subject" onclick="deleteCurrentSubject()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer">
+                        과목 삭제
+                    </button>
+                </div>
+            </div>
+            <div id="subject-summary-badge" class="text-xs font-medium text-slate-600">
+                현재 과목 데이터 분리 저장 중
+            </div>
+        </div>
+    </div>
+
+    <!-- 출제 모드 & 스튜디오 토글 바 -->
+    <div class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="mode-buttons">
+                <button type="button" data-mode="builtin120" onclick="setExamMode('builtin120')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-900 text-white transition cursor-pointer">
+                    기본 120문항 (<span id="mode-builtin-count">120</span>)
+                </button>
+                <button type="button" data-mode="past" onclick="setExamMode('past')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    역대 기출 모드 (<span id="mode-past-count">0</span>)
+                </button>
+                <button type="button" data-mode="predicted" onclick="setExamMode('predicted')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    예상문제 모드 (<span id="mode-pred-count">0</span>)
+                </button>
+                <button type="button" data-mode="combined" onclick="setExamMode('combined')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    기출+예상 통합 (<span id="mode-comb-count">0</span>)
+                </button>
+            </div>
+
+            <button type="button" onclick="toggleStudioView()" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+                출제 스튜디오 (자료·기출·예상)
+            </button>
+        </div>
+    </div>
+
+    <!-- 출제 스튜디오 패널 -->
+    <section id="studio-panel" class="hidden max-w-7xl w-full mx-auto px-4 pt-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-indigo-200 p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div>
+                    <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">SUBJECT QUESTION STUDIO</span>
+                    <h2 id="studio-heading" class="text-lg sm:text-xl font-extrabold text-slate-900">수업자료 · 역대 기출 입력 및 예상문제 생성</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">선택된 과목 전용으로 수업자료와 역대 기출을 등록하고, 내장 생성기 또는 Gemini API로 예상문제를 만들 수 있습니다.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="loadSampleStudyPack()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                        샘플 자료·기출 채우기
+                    </button>
+                    <button type="button" onclick="exportCurrentSubjectJson()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                        현재 과목 JSON 내보내기
+                    </button>
+                    <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                        JSON 가져오기
+                        <input type="file" accept=".json,application/json" onchange="importSubjectJson(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- 1. 수업자료 -->
+                <div class="border border-slate-200 rounded-xl p-4 flex flex-col space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="lecture-notes-input" class="text-sm font-bold text-slate-900">1. 수업자료 (강의노트·요약 텍스트)</label>
+                        <label class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">
+                            파일 업로드 (.txt/.md)
+                            <input type="file" accept=".txt,.md,text/plain" onchange="handleTextFileUpload(event, 'notes')" class="hidden">
+                        </label>
+                    </div>
+                    <textarea id="lecture-notes-input" rows="7" oninput="onStudioInputsChanged()" placeholder="수업 필기, 교수님 강조 내용, 핵심 개념 요약을 붙여넣으세요.&#10;예) 압력수용기 반사는 대동맥궁과 경동맥동의 압력수용기가 혈압 변화를 감지해 자율신경계로 혈압을 조절하는 음성 피드백 기전이다." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed outline-none focus:border-indigo-600"></textarea>
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                        <span id="lecture-stats">0자 입력됨</span>
+                        <button type="button" onclick="clearSubjectCustomData()" class="text-rose-600 font-semibold hover:underline cursor-pointer">
+                            현재 과목 커스텀 문항 비우기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. 역대 기출문제 -->
+                <div class="border border-slate-200 rounded-xl p-4 flex flex-col space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="past-questions-input" class="text-sm font-bold text-slate-900">2. 역대 기출문제 (번호·선지·정답/해설)</label>
+                        <label class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">
+                            파일 업로드 (.txt/.md/.json)
+                            <input type="file" accept=".txt,.md,.json,text/plain" onchange="handlePastFileUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <textarea id="past-questions-input" rows="7" oninput="onStudioInputsChanged()" placeholder="역대 기출문제를 붙여넣으세요.&#10;예)&#10;1. 혈압 저하 시 나타나는 반응으로 옳은 것은?&#10;① 교감신경 활성 증가 ② 부교감신경 활성 증가 ③ 심박수 감소 ④ 혈관 확장&#10;정답: ①&#10;해설: 혈압이 떨어지면 압력수용기 반사에 의해 교감신경이 활성화됩니다." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed outline-none focus:border-indigo-600"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="past-parse-status" class="text-xs text-slate-500">등록된 기출: 0문항</span>
+                        <button type="button" onclick="applyPastQuestionsFromInput()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                            기출문제 등록 및 풀기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 예상문제 생성기 -->
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-sm font-extrabold text-indigo-950">3. 기출·수업자료 기반 예상문제 생성</div>
+                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">API 키 없이 내장 생성기 즉시 동작</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="gen-question-count" class="block text-xs font-bold text-slate-700 mb-1">생성할 예상문제 수</label>
+                        <select id="gen-question-count" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-indigo-600">
+                            <option value="5">5문항</option>
+                            <option value="8" selected>8문항</option>
+                            <option value="12">12문항</option>
+                            <option value="16">16문항</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="gemini-api-key-input" class="block text-xs font-bold text-slate-700 mb-1">선택: Gemini API 키 (비워두면 내장 생성기 사용 · 로컬 저장)</label>
+                        <input id="gemini-api-key-input" type="password" onchange="saveGeminiKey()" placeholder="AIza... (선택 사항)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-indigo-600">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <p class="text-xs text-slate-600">생성된 문제에는 <strong class="text-indigo-800">기출 기반 예상</strong> 배지와 근거 해설이 자동으로 표시됩니다.</p>
+                    <button type="button" id="btn-generate-predicted" onclick="generatePredictedQuestions()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition cursor-pointer">
+                        예상문제 생성하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 필터 바 -->
+    <div class="bg-white border-b border-slate-200 mt-3">
+        <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="filter-buttons">
+                <button type="button" data-filter="all" onclick="setFilter('all')" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-900 text-white transition cursor-pointer">
+                    전체 풀기 (<span id="filter-all-count">120</span>)
+                </button>
+                <button type="button" data-filter="part1" onclick="setFilter('part1')" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    Part 1. 퀴즈 (1~96)
+                </button>
+                <button type="button" data-filter="part2" onclick="setFilter('part2')" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    Part 2. 기말 추가 (97~120)
+                </button>
+                <button type="button" data-filter="wrong" onclick="setFilter('wrong')" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer">
+                    오답만 다시 풀기 (<span id="wrong-count-badge">0</span>)
+                </button>
+            </div>
+
+            <button type="button" onclick="resetExamPrompt()" class="text-xs text-slate-500 hover:text-rose-600 font-medium px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+                기록 초기화
+            </button>
+        </div>
+    </div>
+
+    <!-- 메인 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 좌측 문항 카드 -->
+        <section class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <div class="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="q-part-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-900">Part 1</span>
+                    <span id="q-number-label" class="text-base sm:text-lg font-extrabold text-slate-900">문제 1번</span>
+                    <span id="q-type-badge" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-200 text-slate-700">단일 선택</span>
+                    <span id="q-source-badge" class="hidden px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-800">기출 기반 예상</span>
+                </div>
+                <span id="q-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">미채점</span>
+            </div>
+
+            <div class="p-5 sm:p-7 flex-1">
+                <h2 id="q-stem" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-4">
+                    문제를 불러오는 중입니다...
+                </h2>
+
+                <div id="q-visual-container" class="hidden mb-5"></div>
+                <div id="q-input-area" class="space-y-2.5"></div>
+
+                <div id="q-feedback-box" class="hidden mt-6 rounded-xl p-4 sm:p-5 border">
+                    <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span id="feedback-icon" class="text-lg font-bold"></span>
+                            <span id="feedback-title" class="font-bold text-base"></span>
+                        </div>
+                        <span id="feedback-answer-tag" class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-md"></span>
+                    </div>
+                    <p id="feedback-explanation" class="text-sm leading-relaxed text-slate-700"></p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 border-t border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" id="btn-prev" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+                    ← 이전 문제
+                </button>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" id="btn-check" onclick="checkCurrentAnswer()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                        정답 확인
+                    </button>
+                    <button type="button" id="btn-next" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">
+                        다음 문제 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 우측 OMR 문항 이동 팔레트 -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 lg:sticky lg:top-20">
+            <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">문항 이동 팔레트</h3>
+                <div class="flex items-center gap-2 text-[11px] font-medium text-slate-500">
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></i>정답</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></i>오답</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300 inline-block"></i>미풀</span>
+                </div>
+            </div>
+
+            <div id="palette-grid" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-6 gap-1.5 max-h-[340px] lg:max-h-[440px] overflow-y-auto pr-1"></div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <button type="button" onclick="showReportModal()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer">
+                    시험 종료 및 성적표 확인
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 토스트 메시지 -->
+    <div id="toast-msg" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+    <!-- 초기화 확인 모달 -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">현재 모드 풀이 기록을 초기화할까요?</h3>
+            <p class="text-sm text-slate-600 mb-5 leading-relaxed">현재 과목·모드의 채점 기록이 초기화되며 첫 번째 문제부터 다시 시작합니다.</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">취소</button>
+                <button type="button" onclick="confirmResetExam()" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">초기화 실행</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 웹 링크 안내 모달 -->
+    <div id="hosting-modal" class="hidden fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-auto space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div>
+                    <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">WEB LINK GUIDE</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">여러 기기에서 같은 링크로 여는 방법</h3>
+                </div>
+                <button type="button" onclick="closeHostingModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                    <p class="font-bold text-amber-900 mb-1">구글 주소창에 바로 안 열리는 이유</p>
+                    <p>에디터 미리보기 화면은 아직 외부 도메인 주소가 연결되지 않은 상태입니다. 폰·태블릿·PC 어디서든 같은 URL로 열려면 파일을 저장한 뒤 무료 호스팅에 올리면 됩니다.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                    <p class="font-bold text-slate-900">1. Netlify Drop (가장 빠름 · 1분 내 링크 생성)</p>
+                    <p class="text-slate-600 mt-0.5">HTML 파일을 <strong>index.html</strong>로 저장한 뒤 <strong>app.netlify.com/drop</strong>에 드래그 앤 드롭하면 <strong>https://...netlify.app</strong> 링크가 즉시 생성됩니다.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                    <p class="font-bold text-slate-900">2. GitHub Pages (고정 링크 유지)</p>
+                    <p class="text-slate-600 mt-0.5">GitHub 새 저장소에 <strong>index.html</strong>을 업로드하고 <strong>Settings &rarr; Pages</strong>에서 배포를 켜면 영구 링크로 쓸 수 있습니다.</p>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 flex justify-end">
+                <button type="button" onclick="closeHostingModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 성적 리포트 모달 -->
+    <div id="report-modal" class="hidden fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div>
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">EXAM SCORE REPORT</span>
+                    <h3 id="report-modal-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">모의고사 성적 리포트</h3>
+                </div>
+                <button type="button" onclick="closeReportModal()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="py-5 space-y-5">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+                        <div class="text-xs font-semibold text-slate-500 mb-1">환산 총점 (100점)</div>
+                        <div id="rep-score" class="text-2xl sm:text-3xl font-extrabold text-blue-700">0점</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
+                        <div class="text-xs font-semibold text-emerald-700 mb-1">정답 문항 수</div>
+                        <div id="rep-correct" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">0 / 0</div>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 text-center">
+                        <div class="text-xs font-semibold text-rose-700 mb-1">오답 문항 수</div>
+                        <div id="rep-wrong" class="text-2xl sm:text-3xl font-extrabold text-rose-700">0개</div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+                        <div class="text-xs font-semibold text-slate-500 mb-1">미응시 문항</div>
+                        <div id="rep-unanswered" class="text-2xl sm:text-3xl font-extrabold text-slate-700">0개</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                    <h4 class="text-sm font-bold text-slate-800">구분별 정답률 분석</h4>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span id="rep-bar1-label">Part 1. 퀴즈 공통 출제 (1~96번)</span>
+                            <span id="rep-part1-text" class="text-blue-700">0 / 96 (0%)</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                            <div id="rep-part1-bar" class="bg-blue-600 h-2 transition-all" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span id="rep-bar2-label">Part 2. 기말 추가 복기 문항 (97~120번)</span>
+                            <span id="rep-part2-text" class="text-indigo-700">0 / 24 (0%)</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                            <div id="rep-part2-bar" class="bg-indigo-600 h-2 transition-all" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-2">오답 문항 바로 복습</h4>
+                    <div id="rep-wrong-list" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <button type="button" onclick="startWrongReviewFromReport()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">
+                    오답만 다시 풀기
+                </button>
+                <button type="button" onclick="closeReportModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. 기본 의생명과학 120문항 데이터 (Part 1: 1~96, Part 2: 97~120)
+        // =====================================================================
+        const BUILTIN_QUESTIONS = [
+            { id: 1, part: 1, type: 'single', stem: '다음 중 의생명과학(Biomedical science)의 정의로 가장 적절한 것은 무엇인가?', options: ['생명체의 구조를 연구하는 순수 생명과학 분야', '전자공학 원리를 이용해 의료기기를 개발하는 학문 분야', '생명현상을 의학적 목적에 맞게 이해하고 응용하는 융합학문', '의학적 진단장비만을 개발하는 학문', '공학적 원리를 생명과학에 적용하는 공학 중심 학문'], answer: [2], explanation: '의생명과학은 생명과학과 의학 원리를 바탕으로 생명현상을 이해하고, 질병의 진단·예방·치료 등 의학적 목적에 응용하는 융합학문입니다.' },
+            { id: 2, part: 1, type: 'single', stem: '아래와 같은 17세기 생명과학 발전의 중요한 사건에 대해 직접 관련된 설명으로 옳은 것은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 font-semibold text-xs sm:text-sm text-slate-800">[초기 현미경] → [세포 발견] → [미생물 관찰]</div>', options: ['멘델이 완두콩 실험을 통해 유전 형질을 설명하였다.', '왓슨과 크릭이 DNA 이중나선을 규명하였다.', '로버트 훅은 코르크를 관찰하여 \'세포\'라는 용어를 처음 사용하였다.', '파스퇴르는 백신 개발 연구를 수행했다.', '19세기 이후 단백질 구조가 규명되었다.'], answer: [2], explanation: '1665년 로버트 훅이 초기 현미경으로 코르크 조각을 관찰하면서 벌집 모양의 작은 방 구조를 보고 \'세포(Cell)\'라는 용어를 처음 사용했습니다.' },
+            { id: 3, part: 1, type: 'single', stem: '다음 중 PCR(중합 효소 연쇄반응)과 가장 관련이 깊은 설명은?', options: ['세포의 구조를 처음 발견한 기술', '유전형질의 분리와 조합을 설명한 법칙', 'DNA를 빠르게 증폭하는 기술로 1985년에 개발', '현미경을 이용해 미생물을 관찰하는 기술', '생명윤리 문제를 다루는 학문적 체계'], answer: [2], explanation: 'PCR은 특정 DNA 부위를 시험관 내에서 수백만 배 이상 빠르게 증폭하는 분자생물학 기법으로, 1980년대 중반(1985년 전후) 캐리 멀리스 등에 의해 확립되었습니다.' },
+            { id: 4, part: 1, type: 'single', stem: '아래는 생명과학 발전 과정이다. 빈칸 (A), (B)에 들어갈 올바른 용어는?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 font-semibold text-xs sm:text-sm text-slate-800">17세기 → (A), 20세기 → (B)</div>', options: ['(A) 세포 발견 / (B) 유전 법칙', '(A) 유전법칙 / (B) 세포설', '(A) 미생물 관찰 / (B) DNA 이중나선 구조 발견', '(A) 줄기세포 발견 / (B) 면역학 발달', '(A) DNA 복제 원리 / (B) RNA 스플라이싱 규명'], answer: [2], explanation: '17세기 현미경 발달에 따른 세포·미생물 관찰과 20세기 중반(1953년) DNA 이중나선 구조 발견은 생명과학 발전사의 대표적 이정표입니다.' },
+            { id: 5, part: 1, type: 'single', stem: '다음 중 생명과학의 분자 수준 발전을 대표하는 사건은?', options: ['멘델의 완두콩 실험', '세포의 최초 발견', '미생물 관찰', 'DNA 이중 나선 구조 발견', '현미경 발명'], answer: [3], explanation: '1953년 왓슨과 크릭의 DNA 이중나선 구조 규명은 유전정보 저장과 복제 원리를 분자 수준에서 이해하게 한 결정적 사건입니다.' },
+            { id: 6, part: 1, type: 'single', stem: '다음 중 효소(Enzyme)의 기능으로 가장 알맞은 것은?', options: ['세포의 형태를 지지한다.', '산소와 영양소를 운반한다.', '화학반응을 촉매한다.', '근육의 수축을 담당한다.', '호르몬 역할을 한다.'], answer: [2], explanation: '효소는 생체 내에서 화학반응의 활성화 에너지를 낮춰 반응 속도를 높이는 촉매 역할을 하는 단백질(일부 리보자임)입니다.' },
+            { id: 7, part: 1, type: 'single', stem: '다음 중 운반(Transport) 기능의 단백질에 해당하는 것은?', options: ['헤모글로빈', '항체', '아밀라아제', '미오신', '인슐린'], answer: [0], explanation: '적혈구의 헤모글로빈은 폐에서 조직으로 산소를 운반하는 대표적인 운반 단백질입니다.' },
+            { id: 8, part: 1, type: 'multiple', stem: '다음 중 단백질 기능에 대한 설명으로 옳은 것은? (복수선택)', options: ['구조 단백질은 조직의 형태를 지지한다.', '방어 단백질은 외부 병원체를 직접 분해하는 효소이다.', '운동 단백질은 근육의 수축과 이완을 담당한다.', '운반 단백질은 항상 세포밖에서만 작동한다.', '신호전달 단백질은 호르몬 역할을 수행할 수 있다.'], answer: [0, 2, 4], explanation: '콜라겐 같은 구조 단백질은 형태를 지지하고, 액틴·미오신 등 운동 단백질은 수축·이완에 관여하며, 펩타이드 호르몬·수용체 등 신호전달 단백질은 정보 전달 기능을 합니다.' },
+            { id: 9, part: 1, type: 'single', stem: '다음 중 원핵세포(prokaryotic cell)의 특징으로 옳은 것은?', options: ['막성 소기관이 잘 발달되어 있다.', '핵막으로 둘러싸인 핵을 가진다.', 'DNA가 세포질에 존재한다.', '미토콘드리아를 통해 ATP를 생산한다.', '세포 내부가 다양한 구획으로 나뉜다.'], answer: [2], explanation: '원핵세포는 진핵세포와 달리 핵막과 미토콘드리아 등 막성 소기관이 없으며, 유전체 DNA가 세포질의 핵양체 영역에 존재합니다.' },
+            { id: 10, part: 1, type: 'single', stem: '다음 중 세포막(plasma membrane)에 대한 설명으로 옳지 않은 것은?', options: ['세포의 경계를 설정한다.', '물질의 출입을 조절한다.', '외부신호를 인식하고 세포 내부로 전달할 수 있다.', '단순히 세포를 둘러싸는 수동적 구조이다.', '다양한 수용체(receptors)를 포함한다.'], answer: [3], explanation: '세포막은 단순한 수동적 장벽이 아니라 선택적 투과성을 조절하고 수용체·운반체·신호전달 단백질을 통해 외부 자극에 능동적으로 반응하는 역동적 구조입니다.' },
+            { id: 11, part: 1, type: 'single', stem: '다음 중 거친면 소포체(Rough ER)와 매끈면 소포체(Smooth ER) 기능을 각각 올바르게 연결한 것은?', options: ['거친면: 지질 합성 / 매끈면: 단백질 합성', '거친면: 단백질 합성 / 매끈면: 지질 합성', '거친면: DNA 복제 / 매끈면: RNA 합성', '거친면: ATP 생성 / 매끈면: 단백질 분해', '거친면: 세포막 형성 / 매끈면: 핵막 형성'], answer: [1], explanation: '리보솜이 붙어 있는 거친면 소포체는 분비·막단백질 합성과 접힘에 관여하고, 매끈면 소포체는 지질·스테로이드 합성, 칼슘 저장, 해독 작용을 담당합니다.' },
+            { id: 12, part: 1, type: 'single', stem: '세포를 하나의 공장 시스템에 비유했다. 다음 중 올바른 짝은?', options: ['핵 - 생산라인', '리보솜 - 중앙통제실', '소포체 - 물질 가공 및 포장', '골지체 - 물류 창고', '미토콘드리아 - 재활용 센터'], answer: [3], explanation: '공장 비유에서 핵은 설계도 보관실/중앙통제실, 리보솜은 조립 라인, 소포체는 생산·가공 라인, 골지체는 분류·포장 및 출하(물류 창고), 미토콘드리아는 발전소, 리소좀은 재활용 센터에 해당합니다.' },
+            { id: 13, part: 1, type: 'multiple', stem: '다음 중 RNA(rRNA·tRNA·mRNA)의 기능을 모두 고르면?', options: ['mRNA는 DNA 정보를 복사하여 전달한다.', 'tRNA는 리보솜을 구성하는 주요 단백질이다.', 'rRNA는 단백질 합성의 핵심 구성요소이다.', 'tRNA는 코돈에 맞는 아미노산을 운반한다.', 'rRNA는 DNA 복제를 위한 효소이다.'], answer: [0, 2, 3], explanation: 'mRNA는 유전정보를 전달하고, rRNA는 리보솜을 구성해 펩타이드 결합 형성을 촉매하며, tRNA는 안티코돈으로 코돈을 인식해 해당 아미노산을 운반합니다.' },
+            { id: 14, part: 1, type: 'single', stem: '다음 중 번역(Translation)의 과정을 옳게 설명한 것은?', options: ['개시코돈(AUG)에 대응하는 tRNA가 먼저 결합한다.', 'rRNA가 아미노산을 직접 운반한다.', '종결코돈(UAA·UAG·UGA)은 새로운 tRNA가 결합한다.', '번역은 핵 속에서 일어난다.', 'mRNA의 각 뉴클레오타이드는 하나의 아미노산을 지정한다.'], answer: [0], explanation: '번역 개시 단계에서 메티오닌(또는 원핵 fMet)을 실은 개시 tRNA가 mRNA의 개시코돈 AUG에 결합합니다. 종결코돈에는 tRNA 대신 방출인자(RF)가 결합합니다.' },
+            { id: 15, part: 1, type: 'multiple', stem: '다음 중 진핵세포와 원핵세포의 유전자 발현 차이에 대한 설명으로 옳은 것을 모두 고르시오.', options: ['진핵세포는 전사와 번역이 동일한 공간에서 일어난다.', '원핵세포는 전사와 번역이 동시에 일어날 수 있다.', '진핵세포는 인트론 제거 과정이 존재한다.', '원핵세포는 스플라이싱 과정이 없다.', '진핵세포는 핵이 없어 번역이 빠르게 진행된다.'], answer: [1, 2, 3], explanation: '원핵세포는 핵막이 없어 전사와 번역이 세포질에서 동시에 일어날 수 있고 스플라이싱이 거의 없으며, 진핵세포는 핵에서 전사 후 인트론을 제거(스플라이싱)한 뒤 세포질에서 번역합니다.' },
+            { id: 16, part: 1, type: 'single', stem: '다음 중 스플라이싱(Splicing)에 대한 설명으로 옳은 것은?', options: ['원핵세포에서 활발히 일어난다.', '인트론은 단백질 암호화 영역이다.', '스플라이소솜이 인트론을 제거하고 엑손을 연결한다.', '스플라이싱은 세포질에서 진행된다.', '스플라이싱은 DNA 구조를 직접 변경한다.'], answer: [2], explanation: '진핵세포 핵 내에서 스플라이소솜(spliceosome)이 pre-mRNA의 비암호화 서열인 인트론(intron)을 잘라내고 암호화 서열인 엑손(exon)끼리 연결합니다.' },
+            { id: 17, part: 1, type: 'single', stem: '다음 중 유전 암호(Genetic code)의 특징으로 옳은 것은?', options: ['하나의 코돈이 여러 아미노산을 지정한다.', '코돈은 2개의 염기로 이루어진다.', 'UAA, UGA, UAG는 종결코돈이다.', '모든 아미노산은 단 하나의 코돈만 가진다.', 'AUG는 종결코돈이다.'], answer: [2], explanation: '코돈은 3개의 염기로 이루어지며 UAA, UAG, UGA는 번역을 끝내는 종결코돈(Stop codon)입니다. AUG는 개시코돈(메티오닌)입니다.' },
+            { id: 18, part: 1, type: 'single', stem: '진핵세포에서 선택적 스플라이싱(Alternative splicing)이 가능하게 만드는 근본적 이점은?', options: ['유전체 크기가 커지면서 필요한 인트론 수를 늘릴 수 있다.', '동일한 DNA 서열에서 여러 단백질을 만들어 단백질 다양성을 극대화할 수 있다.', '프로모터 서열을 더 효율적으로 전사할 수 있다.', 'RNA 중합효소의 오류를 자동으로 보정할 수 있다.', '전사 속도를 빠르게 하여 번역과 동시 진행을 돕는다.'], answer: [1], explanation: '선택적 스플라이싱을 통해 하나의 유전자(pre-mRNA)로부터 서로 다른 엑손 조합의 성숙 mRNA가 만들어져 제한된 유전자 수로도 다양한 단백질을 생성할 수 있습니다.' },
+            { id: 19, part: 1, type: 'single', stem: '다음 중 유전암호(Genetic code)의 특징을 가장 정확하게 설명한 것은?', options: ['모든 아미노산은 여러개의 코돈을 가지며, 중복은 존재하지 않는다.', '코돈은 부분적으로 겹쳐 읽히므로 하나의 염기가 여러 코돈에 동시 기여한다.', '유전 암호는 보편적이지만, 일부 세포소기관이나 생물군에서 예외가 존재한다.', '종결코돈은 항상 tRNA에 의해 인식된다.', '아미노산 지정은 환경 조건에 따라 바뀔 수 있는 가변적 체계이다.'], answer: [2], explanation: '유전암호는 64개 코돈 중 61개가 아미노산을 지정하는 축퇴성(중복성)과 비중첩·연속성을 가지며, 대체로 보편적이지만 미토콘드리아 등 일부 예외가 보고되어 있습니다.' },
+            { id: 20, part: 1, type: 'multiple', stem: '진핵세포에서 전사된 1차 전사체(pre-mRNA)가 성숙한 mRNA가 되기 위해 반드시 필요한 과정은? (복수선택)', options: ['5\' cap 형성', '3\' poly(A) tail 형성', '모든 엑손 제거', '인트론 제거', '리보솜과 결합하여 안정화'], answer: [0, 1, 3], explanation: '진핵세포 pre-mRNA 가공(mRNA processing)에는 5\' 말단 캡핑(5\' cap), 3\' 말단 폴리(A) 꼬리 부가(polyadenylation), 인트론 제거 및 엑손 연결(splicing)이 필수적입니다.' },
+            { id: 21, part: 1, type: 'single', stem: '항상성(Homeostasis)에 대한 설명으로 옳은 것을 고르시오.', options: ['내부 환경을 일정하게 유지하려는 생체의 기본과정이다.', '항상성의 설정점(set point)은 생애 동안 변하지 않는다.', '체내의 항상성은 pH나 이온농도와 무관하다.', '항상성은 외부 환경의 변화에 거의 영향을 받지 않는다.', '항상성 조절은 신경계만 수행한다.'], answer: [0], explanation: '항상성은 체온, 혈당, 혈압, pH, 이온 농도 등 내부 환경(간질액·체액)을 생명 유지에 적합한 범위로 일정하게 유지하려는 조절 과정이며 신경계와 내분비계 등이 함께 관여합니다.' },
+            { id: 22, part: 1, type: 'single', stem: '항상성 조절 시스템의 구성요소가 순서대로 나열된 것은?', options: ['효과기 → 수용기 → 통합중추', '통합중추 → 수용기 → 효과기', '수용기 → 통합중추 → 효과기', '수용기 → 효과기 → 통합중추', '효과기 → 통합중추 → 수용기'], answer: [2], explanation: '조절 경로는 외부·내부 변화를 감지하는 [수용기(Sensor)] → 정보를 분석해 명령을 내리는 [통합중추(Control center)] → 반응을 실행하는 [효과기(Effector)] 순서로 작동합니다.' },
+            { id: 23, part: 1, type: 'single', stem: '다음 중 내인성 조절(Intrinsic control)의 특징으로 옳은 것은?', options: ['신경계가 중심이 되어 전신적으로 조절한다.', '멀리 떨어진 표적 기관을 조절한다.', '국소적 환경 변화에 대해 기관 자체가 자동 반응한다.', '호르몬을 반드시 필요로 한다.', '항상성 유지에 관여하지 않는다.'], answer: [2], explanation: '내인성 조절(국소 조절, autoregulation)은 외부 신경·호르몬 개입 없이 해당 조직·기관 내부의 국소적 변화(산소 부족, 대사산물 축적 등)에 대응해 스스로 조절하는 기전입니다.' },
+            { id: 24, part: 1, type: 'single', stem: '항상성 조절에서 설정점(Set point)의 예로 가장 적절한 것은?', options: ['혈당 상승 시 인슐린 분비', '체온 36.5℃', '신장 자동 조절', '혈압 변화 감지', '체액량 증가'], answer: [1], explanation: '설정점(Set point)은 생리적 변수가 유지하려는 기준 목표치로, 정상 체온 약 36.5℃나 공복 혈당 기준치 등이 이에 해당합니다.' },
+            { id: 25, part: 1, type: 'text', stem: '다음을 뜻하는 용어를 영어 한 단어로 빈칸을 채우시오.', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800 leading-relaxed">항상성이란 우리 몸의 세포를 둘러싼 \'간질액\'의 조건을 안정적으로 유지하는 것을 의미한다. 여기서 중요한 것은 설정점이 고정된 것이 아니라는 점이다. 예를 들어, 감염 시 체온 설정점을 올려 발열을 유도하는 것처럼, 환경에 적응하기 위해 설정점을 동적으로 조정하는 능력을 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )라고 한다.</div>', answer: ['Allostasis'], displayAnswer: 'Allostasis', placeholder: '영어 한 단어 입력 (예: Allostasis)', explanation: '예상되는 스트레스나 환경 변화에 맞춰 설정점을 능동적·동적으로 재설정하며 안정을 추구하는 과정을 알로스타시스(Allostasis)라고 합니다.' },
+            { id: 26, part: 1, type: 'multiple', stem: '다음 중 교감신경(Sympathetic nervous system)의 활성화 시 나타나는 반응으로 옳은 것을 모두 고르시오.', options: ['심박수 증가', '소화 촉진', '혈압 상승', '호흡 촉진', '에너지 저장 증가'], answer: [0, 2, 3], explanation: '교감신경은 위기·활동 상황(\'투쟁 또는 도피, fight-or-flight\')에 대비해 심박수·수축력 증가, 혈압 상승, 기관지 확장 및 호흡 촉진, 글리코젠·지방 분해를 통한 에너지 동원을 일으킵니다.' },
+            { id: 27, part: 1, type: 'multiple', stem: '다음 중 내분비샘의 기능에 대한 설명으로 옳은 것을 모두 고르시오.', options: ['부신은 코르티솔·알도스테론 등을 분비한다.', '송과체는 멜라토닌을 분비하여 수면-각성 주기를 조절한다.', '갑상샘은 혈중 칼슘농도 조절만 맡는다.', '난소는 에스트로겐·프로게스테론을 분비한다.', '췌장의 랑게르한스섬은 혈당 조절 호르몬을 분비한다.'], answer: [0, 1, 3, 4], explanation: '갑상샘은 대사율을 조절하는 갑상샘호르몬(T3, T4) 분비가 주된 역할이며 칼시토닌도 관여하므로 \'칼슘농도 조절만 맡는다\'는 틀렸습니다. 나머지는 모두 옳은 설명입니다.' },
+            { id: 28, part: 1, type: 'single', stem: '다음 중 혈당이 상승했을 때(고혈당) 인체에서 일어나는 반응으로 옳은 것은?', options: ['췌장 α 세포가 글루카곤을 분비한다.', '간에서 글리코젠이 분해된다.', '인슐린이 분비되어 포도당 흡수가 증가한다.', '혈당을 높이기 위한 지방분해가 촉진된다.', '인슐린 분비가 억제된다.'], answer: [2], explanation: '혈당이 높아지면 췌장 β세포에서 인슐린이 분비되어 근육·지방세포 등의 포도당 흡수와 간의 글리코젠 합성을 촉진해 혈당을 낮춥니다.' },
+            { id: 29, part: 1, type: 'single', stem: '다음 중 압력수용기 반사에 대한 설명으로 옳지 않은 것은?', options: ['대동맥궁과 경동맥동에 위치한 압력수용기가 혈압 변화를 감지한다.', '뇌간의 혈관 운동 중추가 교감·부교감 신경을 조절한다.', '혈압이 떨어지면 교감신경 활성이 증가한다.', '혈압이 상승하면 심박수가 증가한다.', '압력 수용기 반사는 급성 혈압 변화에 대응하는 기전이다.'], answer: [3], explanation: '혈압이 상승하면 압력수용기 발화가 늘어나 부교감신경이 활성화되고 교감신경이 억제되므로 심박수와 혈압이 낮아집니다.' },
+            { id: 30, part: 1, type: 'single', stem: '다음은 스트레스 반응에 중요한 HPA axis에 대한 설명이다. 옳지 않은 것은?', options: ['시상하부는 CRH를 분비한다.', '뇌하수체 전엽은 ACTH를 분비한다.', '코티솔은 혈당을 증가시키는 효과가 있다.', '코티솔은 염증을 증가시키는 방향으로 작용한다.', '코티솔 증가 시 CRH와 ACTH 분비는 억제된다.'], answer: [3], explanation: '당질코르티코이드인 코티솔은 포도당신생 등으로 혈당을 높이고, 면역·염증 반응을 억제하는 항염증 작용과 함께 음성 피드백으로 CRH·ACTH 분비를 억제합니다.' },
+            { id: 31, part: 1, type: 'single', stem: '아래 그림(모식도)은 어떤 생리 조절 기전을 설명하는가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">혈압 감소 → [대동맥궁/경동맥동] Baroreceptor → 뇌간 중추 → 교감신경↑ → 심박수↑ 혈관수축↑ → 혈압 회복</div>', options: ['HPA 축', '압력수용기 반사', 'RAAS 시스템', '긍정 피드백', '교감-부교감 상호 억제 반응'], answer: [1], explanation: '동맥벽의 압력수용기(Baroreceptor)가 혈압 저하를 감지하고 뇌간 중추와 교감신경을 통해 심박수·혈관저항을 높여 혈압을 회복시키는 기전은 압력수용기 반사입니다.' },
+            { id: 32, part: 1, type: 'single', stem: '아래 모식도는 어떤 생리적 반응 축을 나타내는가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">시상하부(CRH) → 뇌하수체(ACTH) → 부신피질(Cortisol) → 음성 피드백</div>', options: ['RAAS', 'Baroreceptor 반사', 'HPA 축', 'LHPA 축', '혈당 음성 피드백'], answer: [2], explanation: '시상하부(Hypothalamus)-뇌하수체(Pituitary)-부신피질(Adrenal cortex)을 잇는 스트레스 내분비 축은 HPA 축입니다.' },
+            { id: 33, part: 1, type: 'single', stem: '제2형 당뇨병의 진행에 대한 설명으로 옳은 것은?', options: ['인슐린 저항성은 세포 기능 고갈 이후에 나타난다.', '초기엔 인슐린 분비가 감소하여 혈당이 급격히 상승한다.', '인슐린 저항성 때문에 세포가 보상적으로 인슐린을 과분비한다.', 'beta 세포는 항상 정상 기능을 유지하며 문제는 간에서만 발생한다.', 'Type 2 DM에서는 음성피드백 조절이 강화된다.'], answer: [2], explanation: '제2형 당뇨병 초기에는 말초 조직의 인슐린 저항성에 대응해 췌장 β세포가 보상적으로 인슐린을 과분비하다가 점차 β세포 기능이 지치면서 혈당 조절이 무너지게 됩니다.' },
+            { id: 34, part: 1, type: 'multiple', stem: '다음 중 우울증과 PTSD의 HPA 축 기능 비교로 옳은 것은? (복수 선택)', options: ['우울증: 코티솔 과다', '우울증: 음성 피드백 과민', 'PTSD: 코티솔 낮음', 'PTSD: CRH 과다 분비', '우울증은 HPA 축 기능 저하로 인해 코티솔 감소'], answer: [0, 2, 3], explanation: '주요우울장애(MDD)에서는 HPA 축 과활성 및 음성 피드백 둔화로 코티솔이 높게 나타나는 경우가 많고, PTSD에서는 CRH 활성과 달리 코티솔 수치가 낮게 관찰되는 양상이 보고됩니다.' },
+            { id: 35, part: 1, type: 'single', stem: '항상성을 유지하는 세 가지 주요 시스템의 조합으로 옳은 것은?', options: ['면역계 - 순환계 - 신경계', '신경계 - 근골격계 - 내분비계', '신경계 - 내분비계 - 심혈관계', '호흡계 - 소화계 - 면역계', '내분비계 - 호흡계 - 근육계'], answer: [2], explanation: '신경계(빠른 신호 전달), 내분비계(호르몬을 통한 지속적 조절), 심혈관계(혈액을 통한 물질·열·신호 운반)는 항상성 유지의 핵심 통합 체계입니다.' },
+            { id: 36, part: 1, type: 'single', stem: '염증의 고전적 5대 징후(발적, 열, 부종, 통증, 기능상실)에 대한 설명으로 옳은 것은?', options: ['발적은 혈관 투과성 증가 때문이다.', '부종은 림프 흐름 증가 때문이다.', '발열(열감)은 혈류 증가 때문이다.', '통증은 보통 신경손상과 무관하다.', '기능 상실은 감염성 인자에만 나타난다.'], answer: [2], explanation: '염증 부위의 혈관 확장과 혈류 증가로 인해 국소 온도가 올라가는 열감(열)과 발적(붉어짐)이 나타나며, 혈관 투과성 증가로 체액이 조직으로 빠져나와 부종이 생깁니다.' },
+            { id: 37, part: 1, type: 'multiple', stem: '고혈당(Glucose)이 염증을 유발하는 기전으로 옳은 것을 모두 고르시오.', options: ['최종당화산물(AGEs) 증가 → RAGEs 수용체 활성화', 'ROS 증가 → NF-κB 활성화', 'PKC 경로 억제 → 혈관기능 향상', '헥소사민(HBP) 증가 → 단백질 O-GlcNAc 변형', 'NF-κB 억제 → 염증성 사이토카인 감소'], answer: [0, 1, 3], explanation: '고혈당은 AGEs-RAGE 축 활성화, 활성산소(ROS) 증가에 따른 NF-κB 염증 전사인자 활성화, 폴리올·헥소사민 경로 항진 등을 통해 염증과 혈관 손상을 촉진합니다.' },
+            { id: 38, part: 1, type: 'single', stem: '알코올이 간염을 유발하는 대표적인 기전으로 옳은 것은?', options: ['알코올이 직접 간세포 핵을 파괴한다.', '알코올이 장벽을 손상시켜 LPS가 간으로 유입된다.', 'LPS가 간세포의 인슐린 수용체를 활성화한다.', 'NF-κB 억제로 TNF-α 분비가 감소한다.', 'Kupffer cell은 알코올 자극에 반응하지 않는다.'], answer: [1], explanation: '알코올 섭취는 장 점막 장벽 투과성을 높여 장내 그람음성균의 내독소인 LPS가 문맥을 통해 간으로 유입되게 하고, 간 쿠퍼세포(Kupffer cell)의 TLR4·NF-κB 경로를 자극해 TNF-α 등 염증성 사이토카인을 분비시킵니다.' },
+            { id: 39, part: 1, type: 'single', stem: '아래 설명되는 질병의 병리는 어느 질환과 가장 관련이 깊은가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800 leading-relaxed">“아밀로이드 축적, 타우 단백질 과인산화, 신경염증, 산화스트레스, 시냅스 기능 장애 등 여러 요인이 복합적으로 작용하는 다중 병인 질환이다.”</div>', options: ['파킨슨병', '알츠하이머병', '다발성경화증', '루게릭병(ALS)', '헌팅턴병'], answer: [1], explanation: '세포 밖 베타-아밀로이드(Aβ) 플라크 축적과 세포 내 과인산화 타우(tau) 단백질로 인한 신경섬유 엉킴, 신경염증, 시냅스 소실은 알츠하이머병의 대표적 병리입니다.' },
+            { id: 40, part: 1, type: 'single', stem: '염증성 분자 지표(Biomarkers)로 제시된 것으로 옳은 것은?', options: ['IL-1', 'COX', 'NF-κB', 'CRP', '모두 옳다'], answer: [4], explanation: '전염증성 사이토카인 IL-1, 효소 COX, 전사인자 NF-κB, 급성기 반응단백질 CRP 모두 염증 반응과 관련된 주요 분자 지표들입니다.' },
+            { id: 41, part: 1, type: 'single', stem: '다음 중 약물 동태학(PK)의 4대 과정에 해당하지 않는 것은?', options: ['Absorption', 'Distribution', 'Metabolism', 'Excretion', 'Mechanism of action'], answer: [4], explanation: '약물동태학(PK, ADME)은 흡수(Absorption), 분포(Distribution), 대사(Metabolism), 배설(Excretion)을 다루며, 약물의 작용기전(Mechanism of action)은 약력학(PD) 영역입니다.' },
+            { id: 42, part: 1, type: 'single', stem: '약력학(PD)에 대한 설명 중 옳은 것은?', options: ['약물 농도와 약물 효과의 관계를 연구한다.', 'ADME 과정을 포함한다.', '"What the body does to the drug"을 의미한다.', '효과 발현 부위(Biophase)는 혈중 농도와 동일하다.', '약물-수용체 상호작용을 포함하지 않는다.'], answer: [0], explanation: '약력학(Pharmacodynamics, PD)은 체내 약물 농도에 따른 생화학적·생리적 효과 및 수용체 상호작용(\'약물이 신체에 미치는 영향\')을 다룹니다.' },
+            { id: 43, part: 1, type: 'single', stem: 'PK/PD 모델 연구의 임상적 목표로 가장 적절한 것은?', options: ['약물의 부작용만 예측하는 것', '약물의 가격 변동을 분석하는 것', '약물 농도와 효과를 기반으로 최적 투여 계획을 결정하는 것', '약물 대사체의 구조를 규명하는 것', '약물의 제조 방법을 표준화하는 것'], answer: [2], explanation: 'PK/PD 모델링은 시간 경과에 따른 약물 농도 변화와 약효·독성 발현 양상을 연결하여 환자별 최적 용량과 투여 간격을 설정하는 데 활용됩니다.' },
+            { id: 44, part: 1, type: 'single', stem: 'IPX-203 제형의 PK 개선 효과와 PD 결과에 대한 설명으로 옳은 것은?', options: ['즉시 방출형만으로 구성되어 있다.', '혈중 농도의 변동성을 증가시킨다.', '뇌 도파민 농도의 안정성을 낮춘다.', 'PK 곡선을 더 평탄하게 만들어 PD 효과도 안정화시킨다.', 'on-off 현상을 악화시킨다.'], answer: [3], explanation: '서방형·즉시방출형 조합 제제(IPX-203 등)는 레보도파 혈중 농도 변동을 줄여 PK 곡선을 평탄화함으로써 운동 증상의 \'on-off\' 변동을 완화하고 효과를 안정화하는 것을 목표로 합니다.' },
+            { id: 45, part: 1, type: 'single', stem: '개인 맞춤형 약물(Personalized Medicine)에 대한 설명으로 가장 적절한 것은?', options: ['동일 질환 환자에게 동일 용량을 투여하는 기존 치료 접근법을 의미한다.', '환자의 유전형을 고려하지 않고 부작용을 예측한다.', '개인의 유전적 요인을 기반으로 약물 반응을 예측하며 최적 치료를 제공하는 접근이다.', '특정 고가 항암제에서만 적용되는 제한적 기술이다.', '약물 독성과는 관련이 없다.'], answer: [2], explanation: '정밀의료·맞춤형 약물은 유전체·약물유전체(PGx) 정보와 임상 특성을 바탕으로 개인별 약물 효능과 부작용 위험을 예측해 최적 약물과 용량을 선택합니다.' },
+            { id: 46, part: 1, type: 'single', stem: '다음 중 CYP2D6*4 대립유전자에 대한 설명으로 올바른 것은?', options: ['정상 기능(Wild-type)을 가진다.', '기능이 증가된 대립유전자이다.', '유전자 전체가 결실된 경우이다.', '효소 기능이 소실된 비기능성(non-functional) 대립유전자이다.', '효소 기능이 약간 증가된 경우이다.'], answer: [3], explanation: 'CYP2D6*4는 스플라이싱 결함 등으로 효소 활성이 소실된 대표적인 비기능성(No function / non-functional) 대립유전자입니다.' },
+            { id: 47, part: 1, type: 'single', stem: '다음 중 약물 대사 속도와 약물 효과에 대한 설명으로 올바른 것은?', options: ['Prodrug의 경우 PM 환자는 활성약물이 빠르게 생성되어 과용량 위험이 크다.', 'Active drug의 경우 UM 환자는 약효가 매우 증가한다.', 'Active drug의 경우 PM 환자는 약물 축적으로 부작용 위험이 증가할 수 있다.', 'Prodrug의 경우 UM 환자는 효과가 떨어진다.', '대사속도는 약물 효과와는 관계가 없다.'], answer: [2], explanation: '활성 약물(Active drug)이 불활성 대사체로 대사되어 배출되는 경우 PM(Poor Metabolizer)은 약물 축적으로 부작용 위험이 커지고, 반대로 프로드러그(Prodrug)는 UM에서 활성형 전환이 빨라 과반응 위험이 커질 수 있습니다.' },
+            { id: 48, part: 1, type: 'single', stem: 'PGx가 정신의학 만성질환 분야에서 중요한 이유로 가장 적절한 것은?', options: ['단기간 치료만 필요하기 때문이다.', '약물유전체 정보가 경제적·윤리적 가치와는 무관하기 때문이다.', '높은 발병률과 장기 치료가 필요한 질환에서 부작용 감소와 의료비 절감에 기여한다.', '유전형 분석이 정신질환에서는 의미가 없기 때문이다.', 'PGx는 항암제에서만 적용가능한다.'], answer: [2], explanation: '항우울제·항정신병약물 등은 CYP2D6·CYP2C19 대사 영향을 크게 받으며, 장기 복용이 흔한 정신질환에서 PGx 활용은 시행착오와 부작용을 줄이고 치료 비용을 낮추는 데 도움이 됩니다.' },
+            { id: 49, part: 1, type: 'single', stem: '알츠하이머병(AD)과 같은 다인성 질환에서 단일 표적 치료 전략이 한계가 있는 이유로 가장 적절한 것은?', options: ['단일 표적 약물은 항상 BBB를 통과하지 못한다.', '다인성 질환은 여러 분자 경로가 얽혀 있어 단일 표적만 공략하면 충분하지 않다.', '단일 표적 치료는 약물 부작용이 전혀 없다.', '단일 표적 치료는 항상 다중 표적 치료보다 효과가 높다.', '단일 표적 치료는 약물 개발 비용이 더 적게 든다.'], answer: [1], explanation: '복합·다인성 질환은 아밀로이드, 타우, 염증, 대사·혈관 요인 등 여러 경로가 서로 보상·연계되어 작동하므로 단일 표적 억제만으로는 병태생리 전체를 제어하기 어렵습니다.' },
+            { id: 50, part: 1, type: 'single', stem: '뇌로 약물을 전달하는 과정에서 어려움을 주는 구조적 장벽으로, AD 치료제 개발 시 극복해야 하는 요인은?', options: ['혈액뇌장벽(BBB)', '림프관', '골수-뇌 장벽', '혈뇌액-신경 주변막', '뇌척수액 펌프'], answer: [0], explanation: '치밀이음(tight junction)과 유출 수송체 등으로 이루어진 혈액뇌장벽(Blood-Brain Barrier, BBB)은 중추신경계 약물 전달의 핵심 장벽입니다.' },
+            { id: 51, part: 1, type: 'multiple', stem: '국산 신약인 Leclaza(레이저티닙)가 글로벌 블록버스터로 성장할 수 있었던 성공 요인으로 옳은 것을 모두 고르시오.', options: ['기술도입 → 최적화 → 기술 수출의 오픈 이노베이션 구조', '높은 임상적 이점', '글로벌 제약사와의 협업', '면역세포를 표적으로 하는 기전', '단일 국가에서만 임상시험을 진행'], answer: [0, 1, 2], explanation: '레이저티닙은 오픈 이노베이션 기반의 개발·기술이전과 글로벌 제약사와의 병용·임상 협력, 우수한 효능 및 CNS 투과성 등 임상적 강점을 바탕으로 글로벌 시장에서 주목받았습니다.' },
+            { id: 52, part: 1, type: 'single', stem: '다음 중 한국 제약 산업의 최근 변화를 가장 잘 설명한 것은?', options: ['복제약 중심 산업 구조가 유지되고 있다.', '글로벌 선진 시장 진출 사례가 증가하고 있다.', '대부분의 신약이 국내 사용에만 제한되어 있다.', '기술 수출보다는 내수 시장 집중 전략이 강화되고 있다.', '임상 데이터보다 마케팅이 더 중요해지고 있다.'], answer: [1], explanation: '한국 바이오·제약 산업은 제네릭 위주에서 벗어나 신약 후보물질 발굴, 기술수출, 미국 FDA 승인 및 글로벌 직판·공동개발 등 선진 시장 진출 사례가 늘고 있습니다.' },
+            { id: 53, part: 1, type: 'single', stem: '다음 그림은 급성 염증 시 혈관과 백혈구, 미생물의 변화를 나타낸 것이다. 이 그림에서 관찰되는 발적(erythema)의 주요 기전으로 가장 알맞은 것은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: 급성 염증 혈관 반응]</strong> 세동맥·모세혈관 확장으로 혈액 유입이 증가하고, 내피세포 틈이 넓어지며 호중구 등 백혈구가 감염 부위로 이동하는 장면</div>', options: ['모세혈관 투과성 증가', '히스타민에 의한 혈관 확장', '호중구의 조직 내 이동', '보체계 활성', '대식세포의 식세포작용 증가'], answer: [1], explanation: '급성 염증 초기 비만세포 등에서 분비된 히스타민과 염증매개물질이 혈관을 확장시켜 해당 부위에 혈액이 몰리면서 발적(붉어짐)과 열감이 나타납니다.' },
+            { id: 54, part: 1, type: 'single', stem: '알츠하이머병 뇌의 전형적 소견은? (normal brain vs. Alzheimer\'s brain 비교)', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: Normal Brain vs. Alzheimer\'s Brain]</strong> 대뇌 피질 위축과 뇌실 확장, 신경세포 소실 및 비정상 단백질 침착 비교</div>', options: ['신경세포 수 증가', '아밀로이드 플라크 및 신경섬유 엉킴 증가', '미세아교세포 감소', '미엘린 증가', '시냅스 수 증가'], answer: [1], explanation: '알츠하이머병 뇌에서는 노인성 반(아밀로이드 플라크)과 신경원섬유 엉킴(NFT) 축적, 신경세포 및 시냅스 소실, 뇌 위축이 전형적으로 관찰됩니다.' },
+            { id: 55, part: 1, type: 'single', stem: 'AUC(area under the curve)가 의미하는 것은? (Blood Concentration vs. Time 그래프 참조)', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: 혈중 약물 농도-시간 곡선]</strong> 가로축 Time(시간), 세로축 Blood Concentration(µg/mL)에서 Cmax, Tmax, Absorption/Elimination Phase 및 곡선하 면적(AUC) 표시</div>', options: ['최고농도(Cmax)', '흡수 속도', '시간에 따른 약물 노출량의 총합', '배설 속도', '반감기 역수'], answer: [2], explanation: '혈중 농도-시간 곡선 아래 면적인 AUC(Area Under the Curve)는 일정 시간 동안 체내 전신 순환에 노출된 총 약물량(생체이용률 지표)을 나타냅니다.' },
+            { id: 56, part: 1, type: 'single', stem: '인간 유전체 프로젝트(HGP)에 대한 설명으로 옳은 것은?', options: ['1999년에 국제 컨소시엄이 처음 시작하였다.', '샷건 시퀀싱만을 독점적으로 사용하여 완성되었다.', '인간 유전체의 코딩 영역은 전체 염기서열의 약 3~5%에 불과하다.', 'HGP 결과 인간 유전자 수는 약 10만 개로 확인되었다.', 'Sanger 방식은 NGS보다 처리량이 높아 대규모 분석에 적합하다.'], answer: [2], explanation: '인간 게놈에서 실제 단백질을 암호화하는 엑손·코딩 영역은 전체 DNA의 극히 일부(약 1.5~5% 수준)에 불과하며, 인간 단백질 코딩 유전자 수는 약 2만 개 안팎으로 밝혀졌습니다.' },
+            { id: 57, part: 1, type: 'single', stem: 'CRISPR-Cas9 시스템의 구성 요소와 기능에 대한 설명으로 옳은 것은?', options: ['Cas9은 DNA 서열을 인식해 표적을 찾는다.', 'gRNA는 DNA 절단 기능을 수행한다.', 'Cas9은 gRNA가 안내한 위치에서 DNA 이중가닥 절단을 유도한다.', 'CRISPR 시스템은 세균의 진핵세포 방어기전에서 유래하였다.', 'CRISPR은 TALEN보다 제작이 복잡하다.'], answer: [2], explanation: 'gRNA(가이드 RNA)가 상보적 염기쌍 결합으로 표적 DNA 위치를 안내하고, Cas9 엔도뉴클레아제(HNH, RuvC 도메인)가 PAM 인접 부위에서 이중가닥 절단(DSB)을 유도합니다.' },
+            { id: 58, part: 1, type: 'multiple', stem: 'dCas9에 대한 설명으로 옳은 것은? (복수선택)', options: ['DNA 절단 기능이 비활성화되어 있다.', '특정 유전자의 발현을 조절하는 데 사용될 수 있다.', 'DNA 염기서열 자체를 변경하여 돌연변이를 교정한다.', '전사 활성화 도메인과 결합해 유전자 발현을 증가시킬 수 있다.', '후성유전체(epigenome) 교정에는 사용될 수 없다.'], answer: [0, 1, 3], explanation: '촉매 활성이 제거된 dead Cas9(dCas9)은 DNA를 자르지 않고 특정 위치에 결합해 전사 억제·활성화 도메인이나 후성유전체 조절 인자를 데려와 유전자 발현을 조절합니다.' },
+            { id: 59, part: 1, type: 'single', stem: '다음 중 생식세포 편집의 윤리적 문제에 대한 설명으로 옳은 것은?', options: ['체세포 편집과 동일하게 다음 세대에 영향을 미치지 않는다.', '생식세포 편집은 현재 국내에서 법적으로 허용된다.', '생식세포 편집은 사회적 불평등 심화 위험이 있다.', '생식세포 편집은 안전성 문제가 충분히 해결된 기술이다.', '생식세포 편집은 오직 유전자 발현 조절만을 목표로 한다.'], answer: [2], explanation: '생식세포·배아 편집은 후대에 유전될 수 있고 안전성·동의 문제와 더불어 형질 강화(enhancement)로 인한 사회적 불평등 심화 등의 쟁점이 있습니다.' },
+            { id: 60, part: 1, type: 'single', stem: 'CRISPR-Cas9 편집 시스템에서 gRNA의 역할은?', options: ['DNA를 직접 절단한다.', 'Cas9 단백질이 절단할 위치를 안내한다.', '단백질을 합성하는 역할을 한다.', '세포막을 분해한다.', '절단된 DNA를 수리한다.'], answer: [1], explanation: '가이드 RNA(gRNA)는 표적 DNA 서열과 상보적으로 결합하여 Cas9 단백질이 정확한 게놈 위치로 찾아가 절단하도록 안내하는 역할을 합니다.' },
+            { id: 61, part: 1, type: 'single', stem: 'Prime Editing(프라임 에디팅)의 특징으로 옳은 것은?', options: ['DNA 이중 가닥을 강하게 절단한다.', 'Cas9과 역전사효소가 함께 사용된다.', 'gRNA가 필요 없다.', '오류 발생률이 매우 높다.', '유전자 발현을 억제하는 데만 사용된다.'], answer: [1], explanation: '프라임 에디팅은 Cas9 nickase와 역전사효소(reverse transcriptase) 융합체 및 pegRNA를 이용해 이중가닥 절단 없이 치환·소형 삽입·결실을 정밀하게 도입합니다.' },
+            { id: 62, part: 1, type: 'single', stem: 'Ex vivo 유전자 치료의 특징은?', options: ['유전자를 몸속에서 직접 조작한다.', '환자의 세포를 체외에서 조작한 후 다시 주입한다.', '특정 조직을 표적으로 삼을 수 없다.', '바이러스 감염만 치료할 수 있다.', '생식세포에 적용된다.'], answer: [1], explanation: 'Ex vivo(체외) 유전자 치료는 환자에서 채취한 세포(조혈모세포, T세포 등)를 실험실에서 유전자 편집·도입한 뒤 선별·증식시켜 환자에게 다시 투여하는 방식입니다.' },
+            { id: 63, part: 1, type: 'single', stem: '다음 이미지(DNA 이중나선과 가위 모식도)를 보고 CRISPR 기술의 특징을 묻는 문제이다. 어떤 설명이 옳은가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: INNOVATION - DNA &amp; Genome Scissors]</strong> DNA 이중나선과 정밀 유전자 가위 모식도</div>', options: ['CRISPR-Cas9은 DNA 복제 효율을 높인다.', 'CRISPR은 특정 DNA 서열을 정확히 표적하여 절단할 수 있다.', 'CRISPR 시스템은 RNA만 절단한다.', 'CRISPR은 무작위 변이를 생성하는 기술이다.', 'CRISPR은 단백질 발현 분석만을 위한 기술이다.'], answer: [1], explanation: 'CRISPR 유전자 가위는 가이드 RNA 서열을 설계함으로써 원하는 특정 DNA 부위를 표적해 절단·편집할 수 있는 프로그램 가능한 기술입니다.' },
+            { id: 64, part: 1, type: 'single', stem: '다음 그림은 ZFN → TALEN → CRISPR 기술의 발전을 나타낸 것이다. 올바른 설명을 고르시오.', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: EVOLUTION OF GENOME EDITING]</strong> 1. ZFN(아연집게 뉴클레아제) → 2. TALEN → 3. CRISPR-Cas9(NGG PAM) 비교</div>', options: ['ZFN은 제작이 가장 쉽고 CRISPR보다 정확하다.', 'TALEN은 ZFN보다 제작이 단순하지만 CRISPR보다 효율은 낮다.', 'CRISPR은 단백질 기반 표적 인식이 특징이다.', 'CRISPR은 표적 인식에 DNA만 사용한다.', 'TALEN은 gRNA를 이용하여 표적을 인식한다.'], answer: [1], explanation: 'ZFN과 TALEN은 표적마다 DNA 결합 단백질을 새로 설계·제작해야 하는 반면, CRISPR-Cas9은 RNA 가이드로 표적을 인식해 설계·제작이 훨씬 간단하고 범용성이 높습니다.' },
+            { id: 65, part: 1, type: 'single', stem: '다음 그림은 생식세포 또는 초기 배아에서의 유전자 편집 금지를 상징적으로 표현한 것이다. 생식세포 편집이 금지되는 이유로 옳은 것은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: PARENTAL DNA → STOP → OFFSPRING CELLS]</strong> 부모 세대에서 자손 세포로 이어지는 유전 전달 경로에 대한 제한·주의 표시</div>', options: ['기술 구현이 어렵기 때문이다.', '후성유전체 변화만 일어나고 DNA 변화는 없다.', '후대에 전달되어 예측 불가능한 위험을 초래할 수 있다.', '체세포 치료보다 임상 적용이 쉽다.', '사회적 논란은 없고 기술적 문제만 존재한다.'], answer: [2], explanation: '생식세포나 초기 배아의 유전자 변형은 자손 세대 전체에 전달될 수 있어 의도치 않은 표적이탈(off-target)이나 장기적 영향에 대한 안전성·윤리적 우려가 큽니다.' },
+            { id: 66, part: 1, type: 'single', stem: '다음 그림은 NGS 플랫폼의 대량 병렬 시퀀싱 개념을 보여준다. NGS 데이터의 특징으로 옳은 설명은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: SANGER SEQUENCING vs. NEXT-GENERATION SEQUENCING (NGS)]</strong> Sanger 크로마토그램과 NGS의 대량 짧은 리드(READ1, READ2, READ3, READ4...) 병렬 생성 비교</div>', options: ['NGS는 매우 긴 리드를 생성한다.', 'NGS는 오류율이 높아 분석할 수 없다.', 'NGS는 짧은 리드를 대량 생성하며 생물정보학 분석이 필수이다.', 'Sanger와 NGS는 동일한 데이터 구조를 가진다.', '모든 NGS 플랫폼은 동일한 원리를 사용한다.'], answer: [2], explanation: '전통적 단리드 NGS는 수많은 짧은 염기서열 리드(short reads)를 초고속·대량 병렬로 생산하므로 참조유전체 정렬과 조립 등 생물정보학(Bioinformatics) 파이프라인 분석이 필수적입니다.' },
+            { id: 67, part: 1, type: 'single', stem: '다음 그림은 Cas9이 특정 DNA를 절단하기 위한 구성 요소를 보여준다. 올바른 설명은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: CRISPR-Cas9 절단 복합체]</strong> Protospacer, gRNA, PAM 서열(NGG), Cas9 Protein(HNH, RuvC), 이중가닥절단(DSB) 표시</div>', options: ['PAM이 없으면 절단이 일어나지 않는다.', 'PAM은 DNA 복구 효소이다.', 'gRNA는 표적과 결합할 필요가 없다.', 'Cas9은 무작위 절단을 수행한다.', 'Cas9은 DNA 대신 메틸화를 유도한다.'], answer: [0], explanation: 'SpCas9은 표적 서열 옆의 PAM(Protospacer Adjacent Motif, 5\'-NGG-3\') 서열을 인식해야 DNA 이중가닥을 풀고 절단할 수 있으므로 PAM이 없으면 절단이 일어나지 않습니다.' },
+            { id: 68, part: 1, type: 'single', stem: '다음 중 Microbiota와 Microbiome의 정의를 올바르게 짝지은 것은?', options: ['Microbiota = 미생물의 유전체 전체 / Microbiome = 살아있는 미생물 목록', 'Microbiota = 미생물 목록 / Microbiome = 미생물 + 유전체 + 환경 + 상호작용', 'Microbiota = 대사산물 총합 / Microbiome = 미생물 생태계의 기능만 의미', 'Microbiota = 숙주 DNA 포함 / Microbiome = 박테리아만 포함', 'Microbiota = 특정 기능을 수행하는 단백질 / Microbiome = 특정 효소 집합'], answer: [1], explanation: '마이크로바이오타(Microbiota)는 특정 환경에 서식하는 미생물 군집(목록·구성)을 뜻하고, 마이크로바이옴(Microbiome)은 미생물 군집과 그들의 유전체, 대사산물, 환경 및 상호작용까지 포괄하는 생태계 개념입니다.' },
+            { id: 69, part: 1, type: 'multiple', stem: '다음 중 피부 마이크로바이옴의 기능으로 옳은 것을 모두 고르시오.', options: ['자원을 선점하여 병원균의 정착을 막는다.', '항균 펩타이드(AMPs) 생성을 조절한다.', '면역계를 조절하여 Treg 반응을 촉진한다.', '세로토닌을 직접 생산하여 기분 조절에 관여한다.', 'pH를 높여 병원균이 살기 좋은 환경을 만든다.'], answer: [0, 1, 2], explanation: '피부 상재균은 영양·부착 부위 경쟁으로 병원균 정착을 억제하고, 숙주의 항균 펩타이드(AMPs) 발현과 조절 T세포(Treg) 면역 균형에 관여하며 약산성 환경 유지에도 기여합니다.' },
+            { id: 70, part: 1, type: 'single', stem: '다음은 Microbiome Multi-Omics 접근을 간단히 요약한 것이다. 이 접근법에서 메타트랜스크립톰(metatranscriptome)이 답하는 질문은 무엇인가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800">DNA → RNA → Protein → Metabolites<br>“무엇을 할 수 있는가 → 무엇이 발현되는가 → 어떤 단백질이 만들어졌는가 → 최종 대사산물은 무엇인가”</div>', options: ['누가 존재하는가?', '어떤 유전자가 실제로 발현되고 있는가?', '어떤 단백질이 기능을 수행하는가?', '어떤 대사산물이 최종적으로 생산되었는가?', '유전자 잠재력은 무엇인가?'], answer: [1], explanation: '메타게놈(DNA)이 유전적 잠재력(\'무엇을 할 수 있는가\')을 보여준다면, 메타트랜스크립톰(RNA 전사체)은 현재 실제로 발현되고 있는 RNA(\'무엇이 발현되는가\')를 분석합니다.' },
+            { id: 71, part: 1, type: 'single', stem: '다음 중 프로바이오틱스 비판적 관점에 해당하지 않는 것은?', options: ['건강 효과에 대한 과학적 근거 부족', '\'호전 반응\'이라 불리는 가스·설사는 실제 부작용일 수 있음', '면역저하자에서 패혈증 위험 증가', '모든 사람에게 동일하게 안전하고 효과적임', '특정 균주 중심의 맞춤형 접근이 필요함'], answer: [3], explanation: '프로바이오틱스의 효과는 균주·개인별 장내 환경에 따라 다를 수 있으며, 면역저하자 등에서는 감염 위험도 고려해야 하므로 \'모든 사람에게 동일하게 안전하고 효과적임\'은 옳지 않습니다.' },
+            { id: 72, part: 1, type: 'single', stem: '다음 중 배양기반(culture-based) 연구의 한계로 옳지 않은 것은?', options: ['장내 미생물의 대부분은 배양이 불가능하다.', '배양 기반 연구는 특정 미생물만 선택적으로 관찰할 수 있다.', '배양 기반 연구만으로는 전체 생태계 구성을 파악하기 어렵다.', '배양 기반 연구는 메타게놈 분석보다 더 많은 유전정보를 제공한다.', '배양 기반 연구는 \'빙산의 일각\'만 관찰하는 것에 비유된다.'], answer: [3], explanation: '전통적 배양법은 실험실 조건에서 자랄 수 있는 일부 균만 선별적으로 보여줄 뿐이며, 배양 없이 전체 미생물 유전정보를 폭넓게 파악하는 데는 메타게놈 시퀀싱이 훨씬 유리합니다.' },
+            { id: 73, part: 1, type: 'single', stem: '다음 중 메타게놈 샷건 시퀀싱(Metagenome Shotgun Sequencing)의 장점으로 옳은 것은?', options: ['특정 유전자만 분석한다.', '박테리아만 식별 가능하다.', '기능 유전자 존재 여부를 확인할 수 있다.', '비용이 매우 저렴하다.', '실제 발현된 유전자를 확인하는 데 적합하다.'], answer: [2], explanation: '메타게놈 샷건 시퀀싱은 시료 내 전체 DNA를 무작위로 잘라 염기서열을 분석하므로 미생물 종·균주 수준 식별뿐 아니라 대사·항생제 내성 등 기능 유전자(functional genes)의 존재도 파악할 수 있습니다.' },
+            { id: 74, part: 1, type: 'multiple', stem: '다음 중 정착 저항성(Colonization Resistance) 기전으로 옳은 것은? (복수 선택)', options: ['유익균이 병원균과 자원을 경쟁하여 선점한다.', '박테리오신 등 항균물질을 분비한다.', '장내 pH를 낮추어 병원균 성장을 억제한다.', 'IgA 생성 및 점액층을 강화한다.', '장내 병원균의 생존능력을 증가시킨다.'], answer: [0, 1, 2, 3], explanation: '정착 저항성은 공생 미생물이 영양소·부착 자리 경쟁, 단쇄지방산 생성을 통한 pH 저하, 박테리오신 분비, 점액층·IgA 면역 방어 강화 등을 통해 외부 병원균의 정착과 증식을 막는 기전입니다.' },
+            { id: 75, part: 1, type: 'multiple', stem: '비만 연구 초기에 Firmicutes/Bacteroidetes 비율(F/B 비율)이 중요하게 여겨졌으나 현재는 과도한 단순화로 간주된다. 그 이유로 옳은 것은? (복수선택)', options: ['두 문(phylum) 안에는 수천 종의 이질적인 균이 존재한다.', 'F/B 비율은 기능적 차이를 반영하지 못한다.', '최신 연구는 특정 유익균(Akkermansia 등) 감소를 더 중시한다.', 'F/B 비율은 개인 간 변동성이 크다.', 'F/B 비율은 비만과 강력한 인과관계를 가진다.'], answer: [0, 1, 2, 3], explanation: '같은 문(phylum) 내에서도 종·균주별 대사 기능과 건강 영향이 크게 다르고 개인차·연구 간 불일치가 커서, 단순 F/B 비율보다는 구체적 균종이나 대사 기능 지표가 중시됩니다.' },
+            { id: 76, part: 1, type: 'single', stem: 'Microbiome에 대한 정의로 가장 적절한 것은?', options: ['미생물 목록만 의미하여 유전체나 기능은 포함하지 않는다.', 'Microbiota의 존재 여부만 파악할 수 있는 개념이다.', '미생물 + 유전체 + 상호작용 + 환경이 결합된 총체적 생태계이다.', '특정 병원균만을 의미하는 특수 용어이다.', '숙주세포의 유전자 기능을 강조하는 개념이다.'], answer: [2], explanation: '마이크로바이옴(Microbiome)은 미생물 군집(microbiota)과 그들의 게놈, 환경 조건 및 상호작용을 아우르는 통합적 생태계 개념입니다.' },
+            { id: 77, part: 1, type: 'single', stem: 'Metagenome(메타게놈)의 특징으로 옳은 것은?', options: ['미생물 군집의 실제 단백질 총합', '미생물 대사산물의 최종 산물 목록', '미생물 집단이 가진 모든 유전자의 총합', '병원균만 배제한 특정 미생물 리스트', '숙주 유전체의 일부'], answer: [2], explanation: '메타게놈(Metagenome)은 특정 환경 시료에 존재하는 미생물 군집 전체의 유전체(DNA) 총합을 의미합니다.' },
+            { id: 78, part: 1, type: 'single', stem: '다음 설명과 가장 잘 맞는 용어는 무엇인가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800">“미생물 군집이 어떤 기능을 수행할 수 있는지 추정할 수 있는 유전정보 세트”</div>', options: ['Microbiota', 'Microbiome', 'Metabolome', 'Metagenome', 'Biome'], answer: [3], explanation: '미생물 군집 전체의 유전자 목록과 기능적 잠재력을 나타내는 유전정보 세트는 메타게놈(Metagenome)입니다.' },
+            { id: 79, part: 1, type: 'single', stem: '다음 설명과 일치하는 용어를 고르시오.', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800">“유익균에 의해 활용되는 먹이(기질)로서 작용하는 물질”</div>', options: ['Probiotics', 'Prebiotics', 'Synbiotics', 'Postbiotics', 'Antibiotics'], answer: [1], explanation: '프리바이오틱스(Prebiotics)는 숙주가 소화하지 못하지만 장내 유익균의 성장과 활성을 선택적으로 돕는 기질(식이섬유·올리고당 등)입니다.' },
+            { id: 80, part: 1, type: 'single', stem: '다음 중 포스트바이오틱스(Postbiotics)의 정의에 해당하는 것은?', options: ['살아있는 미생물의 혼합물', '유익균에게 필요한 영양 공급원', '죽은 미생물 또는 그 대사산물', '숙주 면역을 억제하는 특수 단백질', '모든 미생물의 유전체 총합'], answer: [2], explanation: '포스트바이오틱스(Postbiotics)는 유익한 건강 효과를 내는 무생물화(사멸) 미생물 세포, 세포 성분 및 그 대사산물 제제를 말합니다.' },
+            { id: 81, part: 1, type: 'multiple', stem: '다음 중 프리바이오틱스와 프로바이오틱스의 차이를 고려할 때 옳은 것을 모두 고르시오.', options: ['프로바이오틱스는 살아있는 균주다.', '프리바이오틱스는 유익균의 먹이가 된다.', '프로바이오틱스는 사멸한 미생물이다.', '프리바이오틱스는 미생물 대사산물을 의미한다.', '두 개념은 신바이오틱스의 구성요소가 될 수 있다.'], answer: [0, 1, 4], explanation: '프로바이오틱스는 적정량 섭취 시 건강에 유익한 살아있는 미생물이고, 프리바이오틱스는 유익균의 먹이가 되는 기질이며, 둘을 결합한 것이 신바이오틱스(Synbiotics)입니다.' },
+            { id: 82, part: 1, type: 'single', stem: '부티레이트의 항염증 효과와 직접적으로 관련된 기전은?', options: ['NF-κB 경로 활성 증가', 'NF-κB 경로 억제', '장내 pH 증가', '점액층(Mucus layer) 감소', 'Th17 세포 증가'], answer: [1], explanation: '단쇄지방산인 부티레이트(butyrate)는 히스톤 탈아세틸화효소(HDAC) 억제 및 수용체 신호전달을 통해 NF-κB 활성화를 억제하고 조절 T세포(Treg) 분화를 도와 항염증 효과를 나타냅니다.' },
+            { id: 83, part: 1, type: 'single', stem: '부티레이트의 항암효과로 옳은 것은?', options: ['대장암 세포의 분열 촉진', '암세포의 apoptosis(세포사멸) 유도', '암세포의 DNA 복구 촉진', '암세포 영양 공급 증가', '정상 상피세포의 분화 억제'], answer: [1], explanation: '대장 상피세포에서 부티레이트는 정상 세포의 에너지원이 되면서도 종양세포에서는 HDAC 억제 등을 통해 세포주기 정지와 세포사멸(apoptosis)을 유도하는 것으로 알려져 있습니다.' },
+            { id: 84, part: 1, type: 'multiple', stem: '다음 중 부티레이트의 통합 기능으로 옳은 것을 모두 고르시오.', options: ['장상피 건강 유지', '염증 감소', '항암작용', 'Th17 활성 증가', '유전자 발현 조절'], answer: [0, 1, 2, 4], explanation: '부티레이트는 결장세포 에너지 공급을 통한 장벽·상피 건강 유지, NF-κB 억제를 통한 항염증 작용, 암세포 사멸 유도, HDAC 억제를 통한 후성유전학적 유전자 발현 조절에 관여합니다.' },
+            { id: 85, part: 1, type: 'single', stem: '그림(GUT METABOLISM: FIBER TO FUEL)에서 DIETARY FIBER(MACs)가 장내 미생물에 의해 발효되어 생성되는 주요 물질은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: GUT METABOLISM: FIBER TO FUEL]</strong> DIETARY FIBER (MACs) → FERMENTATION → SHORT-CHAIN FATTY ACIDS (SCFAs)</div>', options: ['단쇄지방산(SCFAs)', '아미노산', '담즙산', '활성산소(ROS)', '장점액 단백질'], answer: [0], explanation: '미생물 접근성 탄수화물(MACs) 등 식이섬유가 장내 미생물에 의해 혐기 발효되면 아세테이트, 프로피오네이트, 부티레이트 같은 단쇄지방산(SCFAs)이 생성됩니다.' },
+            { id: 86, part: 1, type: 'single', stem: '장내에서 생성된 SCFAs의 일부는 어디로 이동하는가?', options: ['간에서만 대사됨', '대변으로 대부분 배출됨', '장 장벽을 통과해 혈류로 진입', '림프절에서만 작용', '장내 미생물에게만 재사용됨'], answer: [2], explanation: '생성된 SCFAs 중 일부는 대장 상피세포에서 소비되고, 나머지는 장 장벽을 넘어 문맥 및 전신 혈류로 이동해 여러 장기에 신호를 전달합니다.' },
+            { id: 87, part: 1, type: 'single', stem: '그림의 \'GUT BARRIER\' 화살표가 의미하는 내용은 무엇인가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: GUT BARRIER &amp; ENTERS BLOODSTREAM]</strong> 장 상피 장벽을 강화하고 통과하여 혈류로 진입하는 대사산물 경로</div>', options: ['SCFAs는 장 장벽을 손상시킨다.', 'SCFAs는 장 장벽을 강화하고 통과하여 혈류에 진입할 수 있다.', '식이섬유는 장 장벽을 직접 통과한다.', '장 장벽은 미생물만 혈류로 이동하도록 허용한다.', '장 장벽은 모든 대사산물의 이동을 완전히 차단한다.'], answer: [1], explanation: 'SCFAs는 치밀이음 단백질과 점액층을 뒷받침해 장 장벽 기능을 강화하는 한편, 장 상피를 통과해 혈류로 들어가 전신 면역·대사 조절에 기여합니다.' },
+            { id: 88, part: 1, type: 'single', stem: '그림에 여러 장기(뇌, 폐, 간, 심장 등)가 화살표로 연결되어 있는 이유는 무엇인가?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: SYSTEMIC EFFECTS]</strong> 혈류로 유입된 SCFAs가 뇌·간·폐·심장·지방/근육 등 말초 장기로 연결되는 전신 경로</div>', options: ['SCFAs가 모든 장기에 독성을 나타낼 수 있기 때문이다.', '장내 미생물이 전신 감염을 일으키기 때문이다.', 'SCFAs가 혈류를 통해 다양한 장기에 전신적 조절 기능을 하기 때문이다.', '식이섬유가 직접 전신 장기로 이동하기 때문이다.', '장내 미생물이 체내 조직으로 직접 이동해 기능을 수행하기 때문이다.'], answer: [2], explanation: '혈액 순환을 따라 이동한 SCFAs와 미생물 유래 신호 분자는 뇌, 간, 심장, 대사 조직 등의 염증과 에너지 대사를 전신적으로 조절합니다.' },
+            { id: 89, part: 1, type: 'single', stem: '바이오메디컬 공학(BME)의 정의로 가장 적절한 것은?', options: ['공학 기술을 이용하여 인체 외부 장치를 제작하는 학문', '공학 원리를 의학·생명공학에 적용하여 건강 개선과 진단·치료 기술을 개발하는 융합 학문', '바이오 재료를 생산하는 산업 분야', '임상에서 의료기기를 운영하는 기술직 분야', '인체의 생리현상만을 연구하는 생명과학의 하위분야'], answer: [1], explanation: '바이오메디컬 공학(Biomedical Engineering)은 수학·물리·기계·전자·소재·컴퓨터 등 공학 원리를 의학과 생명과학에 융합해 진단기기, 인공장기, 생체재료, 치료기술을 개발하는 학문입니다.' },
+            { id: 90, part: 1, type: 'single', stem: '생체재료의 \'3세대 진화\' 중 3세대의 특징은?', options: ['금속과 세라믹 중심의 불활성 재료', '뼈와 화학적으로 결합하는 생체 활성 재료', '인체 내에서 분해되어 조직 재생을 유도하는 재료', '강도 증가를 위한 고탄성 재료', '외부 독성 반응을 일으키는 자극성 재료'], answer: [2], explanation: '1세대는 생체불활성(bioinert), 2세대는 생체활성(bioactive) 또는 흡수성(resorbable)이며, 3세대 생체재료는 세포 신호·지지체 역할을 하며 분해·흡수되면서 자가 조직 재생을 촉진합니다.' },
+            { id: 91, part: 1, type: 'single', stem: '인공심장(VAD/TAH)에 대한 설명으로 가장 옳은 것은?', options: ['VAD는 심장을 제거하고 기계로 완전히 대체한다.', 'TAH는 심장의 일부를 남겨두고 보조적으로 펌핑한다.', 'VAD는 심장을 그대로 두고 심실 기능을 보조한다.', 'TAH는 심근 수축을 전기적으로 자극하는 장치이다.', '두 장치는 모두 심장 이식 후 재활 목적이다.'], answer: [2], explanation: '심실보조장치(VAD)는 기존 심장을 남긴 채 좌심실·우심실의 혈액 펌프 기능을 보조하고, 전인공심장(TAH)은 병든 심실 부위를 제거하고 양심실 펌프 기능을 대체합니다.' },
+            { id: 92, part: 1, type: 'single', stem: 'MRI와 CT의 비교 중 옳은 것은?', options: ['MRI는 뼈와 석회화 구조를 가장 잘 관찰한다.', 'CT는 수소 원자핵의 공명(Resonance)을 이용한다.', 'MRI는 강한 자기장과 전파를 이용해 연조직 대비가 뛰어나다.', 'CT는 조직 간 밀도 차이를 반영하지 않는다.', 'MRI는 방사선을 이용하므로 임산부에게 금기이다.'], answer: [2], explanation: 'MRI는 전리방사선 대신 자기장과 고주파(RF)를 이용해 뇌·근육·인대 등 연부조직(soft tissue) 해상도가 뛰어나며, CT는 X선 흡수(조직 밀도) 차이를 이용해 단면을 영상화합니다.' },
+            { id: 93, part: 1, type: 'single', stem: 'BME의 핵심 철학인 \'Biomimetics(생체모방)\' 개념을 올바르게 설명한 것은?', options: ['생물학 구조를 파괴하여 공학적 모델로 활용하는 것', '생명체의 구조·기능·원리를 모방하여 기술 문제를 해결하는 접근', '인공 장기를 최대한 크고 견고하게 만드는 기술', '유전적 변형을 통해 생명체를 인공적으로 제작하는 기술', '의료 영상을 단순 자동화하는 기술'], answer: [1], explanation: '생체모방(Biomimetics)은 자연과 생명체가 오랜 진화를 통해 최적화한 구조, 표면 특성, 기능 원리를 공학적 설계와 의료기술 문제 해결에 적용하는 접근입니다.' },
+            { id: 94, part: 1, type: 'single', stem: '생체재료의 세대별 진화를 가장 잘 설명하는 그림(Bioceramics 1st~3rd generation)을 보고 올바른 설명을 고르시오.', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: Bioceramics 1st · 2nd · 3rd Generation]</strong> 1세대 Bio-inerts(Alumina, Zirconia) → 2세대 Bioactives &amp; Resorbables → 3세대 Driving living tissues regeneration(scaffolds &amp; driver molecules)</div>', options: ['1세대는 생체 활성재료로, 조직과 화학적으로 결합한다.', '2세대 재료는 분해되지 않고 영구적으로 체내에 남아야 한다.', '3세대 재료는 생분해성으로 조직 재생을 유도한 뒤 스스로 사라진다.', '3세대 재료는 금속 기반 고강도 재료로 구성된다.', '2세대 재료는 오히려 생체와 반응하지 않는 것을 목표로 한다.'], answer: [2], explanation: '3세대 생체재료는 세포 성장과 조직 재생을 유도하는 지지체·신호 전달 기능을 수행하면서 서서히 분해·흡수되어 자연 조직으로 대체되도록 설계됩니다.' },
+            { id: 95, part: 1, type: 'single', stem: '다음 그림은 Jarvik-7(1세대)과 BIVACOR(3세대) 인공심장의 개념적 차이를 보여준다. 올바른 설명은?', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: Jarvik-7 vs. BIVACOR 인공심장]</strong> 공압식 박동 다이어프램 방식의 Jarvik-7과 소형 자기부상 회전 임펠러 기반 BIVACOR 비교</div>', options: ['Jarvik-7은 연속흐름(pulsation-free)을 이용한 비박동형 펌프이다.', 'BIVACOR는 공압식 다이어프램을 이용하여 박동을 모방한다.', 'Jarvik-7은 외부 공기 압축기를 필요로 하는 박동형 인공심장이다.', 'BIVACOR는 박동형태를 재현하기 위해 큰 부피의 구동 장치를 사용한다.', '두 기술 모두 자기부상 임펠러를 사용한다.'], answer: [2], explanation: '초기 전인공심장인 Jarvik-7은 외부 공기 압축기(공압 라인)로 다이어프램을 밀어내는 박동형 장치이고, BIVACOR는 기계적 마모를 줄인 소형 자기부상 회전 임펠러 기반 인공심장입니다.' },
+            { id: 96, part: 1, type: 'single', stem: '아래 그림은 CT · MRI · 초음파 영상의 원리를 비교한 것이다. 그림을 보고 올바른 설명을 고르시오.', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: MRI · X-RAY · CT SCAN · ULTRASOUND]</strong> 각 영상진단 장비의 물리적 원리와 임상 활용 비교</div>', options: ['CT는 강한 자기장을 이용하여 수소 원자핵 공명을 탐지한다.', 'MRI는 X-ray 감쇠를 이용하여 조직 밀도 차이를 영상화한다.', '초음파는 반향(Echo)을 이용하여 실시간 영상 획득이 용이하다.', 'MRI는 방사선을 사용하므로 CT보다 피폭량이 크다.', 'CT와 MRI 모두 태아 진단에 최적이다.'], answer: [2], explanation: '초음파(Ultrasound)는 고주파 음파가 조직 경계에서 반사되는 반향(Echo)을 이용해 방사선 노출 없이 실시간 동적 영상을 얻기 쉬워 산부인과·심장·복부 진단에 널리 쓰입니다.' },
+
+            // Part 2 (97~120)
+            { id: 97, part: 2, type: 'single', stem: '의생명과학의 학문적 위치로 옳은 것은? (기말 추가)', options: ['생명과학, 의학, 공학의 융합학문의 성격을 가진다.', '순수 물리학의 세부 분과에만 속한다.', '임상 진료 행위만을 다루는 법률학 분야이다.', '단일 세포의 형태 분류만 수행한다.'], answer: [0], explanation: '의생명과학은 생명과학의 기초 지식과 의학적 응용, 공학적 기술이 융합되어 질병 이해와 헬스케어 혁신을 이끄는 융합학문입니다.' },
+            { id: 98, part: 2, type: 'single', stem: '의생명과학의 주제영역에 해당하지 않는 것은? (기말 추가)', options: ['전기회로 만들기', 'mRNA 백신 제작', '줄기세포 치료·연구', 'AI를 적용한 의료', '개인 맞춤형 약물 요법'], answer: [0], explanation: 'mRNA 백신, 줄기세포, 의료 AI, 정밀·맞춤형 약물은 의생명과학의 대표 응용 분야이며, 단순 전기회로 제작은 전자공학 기초 실습 영역에 가깝습니다.' },
+            { id: 99, part: 2, type: 'single', stem: '의공학의 정의로 옳은 것은? (기말 추가)', options: ['의료기기 개발에 중점을 두고 공학·전자공학적 원리를 의학에 접목한다.', '신약의 동물 독성 시험만을 전담한다.', '병원 행정과 보험 청구 심사만을 다룬다.', '유전자 염기서열 분석만을 의미한다.'], answer: [0], explanation: '의공학(Medical Engineering)은 진단·치료·모니터링 의료기기와 시스템 개발에 중점을 두고 공학적 원리를 의학에 접목하는 분야입니다.' },
+            { id: 100, part: 2, type: 'single', stem: '바이오메디컬공학(BME)의 특징으로 옳은 것은? (기말 추가)', options: ['공학 기술을 의학·생명과학과 결합하여 인공장기, 의료기기 등을 개발한다.', '생체 적합성을 고려하지 않고 기계적 강도만 추구한다.', '인체 적용과 무관한 산업 기계만 설계한다.', '진단 영상 기술을 전혀 다루지 않는다.'], answer: [0], explanation: '바이오메디컬공학은 공학 기술을 의학·생명과학과 융합해 인공장기, 생체재료, 의료영상 및 진단·치료 기기를 개발합니다.' },
+            { id: 101, part: 2, type: 'single', stem: '단백질의 종류와 기능을 연결한 것으로 옳은 것은? (기말 추가)', options: ['콜라겐 - 구조', '헤모글로빈 - 항원항체 방어', '인슐린 - 세포골격 지지', '항체 - 산소 운반'], answer: [0], explanation: '콜라겐은 결합조직·피부·뼈 등에서 인장 강도와 형태를 유지하는 대표적인 구조 단백질입니다.' },
+            { id: 102, part: 2, type: 'single', stem: '세포 내 리소좀의 역할로 옳은 것은? (기말 추가)', options: ['필요없는 물질이나 손상된 소기관·노폐물을 분해한다.', '유전정보 DNA를 복제한다.', '지방산을 합성하여 세포막을 만든다.', '광에너지를 이용해 포도당을 합성한다.'], answer: [0], explanation: '리소좀은 다양한 가수분해 효소를 포함해 세포 내 노폐물, 손상된 소기관, 탐식된 이물질 등을 분해·재활용하는 역할을 합니다.' },
+            { id: 103, part: 2, type: 'single', stem: '진핵세포의 전사 과정에서 RNA 중합효소가 RNA 오류를 잡아내지 못함에도 안전한 이유는 무엇인가? (기말 추가)', options: ['RNA 중합효소는 DNA 중합효소와 동일한 교정 기능을 가진다.', '잘못 만들어진 mRNA는 반감기가 짧아서 빨리 사라진다.', '리보솜이 RNA 염기서열 오류를 직접 수리한다.', 'RNA 오류는 항상 DNA 게놈에 영구 기록된다.'], answer: [1], explanation: 'mRNA는 일시적인 정보 전달체로서 수명(반감기)이 짧고 분해·교체되므로, 일부 전사 오류가 생기더라도 영구적인 유전 변이로 남지 않습니다.' },
+            { id: 104, part: 2, type: 'multiple', stem: '양성 피드백(Positive feedback)에 대한 설명으로 옳은 것은? (복수선택 · 기말 추가)', options: ['자극이나 변화를 증폭시키는 방향으로 일어난다.', '특정 목표나 사건이 달성된 후 종결된다.', '예시로 혈액 응고 과정이나 분만 시 옥시토신 분비가 있다.', '인체 대부분의 일상적 항상성 유지 방식이다.'], answer: [0, 1, 2], explanation: '양성 피드백은 초기 변화를 증폭시키며 출산이나 지혈처럼 정해진 종결점에 도달해 멈춥니다. 일상적인 항상성 유지는 주로 음성 피드백이 담당합니다.' },
+            { id: 105, part: 2, type: 'single', stem: 'RAAS(레닌-안지오텐신-알도스테론 시스템)에 대해 옳은 것은? (기말 추가)', options: ['안지오텐신 II가 부신을 자극하여 알도스테론이 분비된다.', '혈압이 매우 높을 때만 활성화되어 혈압을 급격히 떨어뜨린다.', '신장에서 레닌 분비가 완전히 차단되어야 작동한다.', '알도스테론은 칼륨 재흡수와 나트륨 배설을 촉진한다.'], answer: [0], explanation: '혈압·관류압 저하 시 분비된 레닌이 안지오텐신 II 생성을 유도하고, 안지오텐신 II는 혈관 수축과 함께 부신피질에서 알도스테론 분비를 촉진해 나트륨·수분 재흡수와 혈압 상승을 돕습니다.' },
+            { id: 106, part: 2, type: 'single', stem: '약물 표적 발굴(Target discovery)에 대한 설명으로 틀린 것은? (기말 추가)', options: ['질병 중심 발굴은 질환 기전과 원인 분자를 역추적한다.', '약물 중심 발굴은 기존 약물이나 화합물의 작용 기전·새 표적을 규명한다.', 'Gleevec(이매티닙)은 약물 중심 발굴의 대표적 예이다.'], answer: [2], explanation: '만성골수성백혈병(CML) 표적치료제 이매티닙(Gleevec)은 BCR-ABL 융합 타이로신 인산화효소라는 명확한 질병 유발 분자 표적을 겨냥해 개발된 대표적 표적항암제입니다.' },
+            { id: 107, part: 2, type: 'single', stem: '타우(Tau) 단백질 변형의 영향으로 옳은 것은? (healthy neuron vs. sick neuron 그림 · 기말 추가)', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: Healthy Neuron vs. Sick Neuron]</strong> 미세소관 안정화 구조가 무너지고 비정상 섬유 다발이 형성되는 신경세포 비교</div>', options: ['신경 원섬유 엉킴(Neurofibrillary tangles) 형성 및 미세소관 불안정화', '신경 세포내 미세소관 구조 강화 및 축삭 수송 촉진'], answer: [0], explanation: '정상 타우 단백질은 축삭 내 미세소관(microtubule)을 안정화하지만, 과인산화 등 변형이 일어나면 미세소관에서 떨어져 나와 신경원섬유 엉킴을 형성하고 물질 수송 장애를 유발합니다.' },
+            { id: 108, part: 2, type: 'single', stem: '효과 발현 부위(Biophase) 및 PK/PD 모델에 대한 설명으로 옳은 것은? (기말 추가)', options: ['PK/PD 모델은 혈중 농도 프로파일을 바탕으로 이론적 작용 부위 농도를 추정할 수 있다.', '효과 발현 부위는 항상 혈액과 물리적·화학적으로 완전히 같다.', 'PK/PD 모델은 약물 용량과 무관하게 적용된다.'], answer: [0], explanation: '약물이 실제 수용체에 작용하는 효과 구획(biophase)의 농도는 혈중 농도와 시간 지연(equilibration delay)을 보일 수 있으며, PK/PD 모델은 이를 수학적으로 연계해 추정합니다.' },
+            { id: 109, part: 2, type: 'single', stem: '2D 세포배양과 3D 세포배양 비교 그림에 대한 설명으로 옳은 것은? (기말 추가)', visual: '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-800"><strong>[시각 자료: 2D Cell Culture vs. 3D Cell Culture]</strong> 평면 단일층 배양과 세포-세포·세포-ECM 상호작용 및 영양/산소/약물 구배가 형성되는 3D 스페로이드/오가노이드 비교</div>', options: ['3D 모델에서 세포-세포·세포-ECM 상호작용과 미세환경 구배가 반영되어 약물 반응·내성 양상이 2D와 다르게 나타날 수 있다.', '3D 모델링은 생체 내 미세환경과 전혀 관련이 없다.', '2D 평면 배양만으로도 생체 조직의 3차원 구조와 약물 구배를 완벽히 재현한다.'], answer: [0], explanation: '3D 배양 모델은 세포 간 결합, 세포외기질(ECM) 신호, 산소·영양분·약물 침투 구배를 구현하므로 생체 내 약물 반응 및 내성 기전 연구에 유리합니다.' },
+            { id: 110, part: 2, type: 'single', stem: '지방산이 염증 신호 경로에 미치는 영향으로 옳은 것은? (기말 추가)', options: ['오메가-6 지방산이 NF-κB 경로를 항상 억제한다.', '포화지방산이 TLR4 수용체 활성을 억제한다.', '오메가-3 지방산(EPA, DHA 등)은 TLR4/NF-κB 염증 경로를 억제하여 항염증 작용을 나타낼 수 있다.', '모든 지방산은 염증 반응을 일으키지 않는다.'], answer: [2], explanation: '오메가-3 계열 지방산은 염증성 신호전달(TLR4, NF-κB 등)과 염증성 매개체 생성을 완화하는 항염증 작용과 관련이 깊습니다.' },
+            { id: 111, part: 2, type: 'multiple', stem: 'Casgevy(엑사감글로셀)에 대한 설명으로 옳은 것을 모두 고르시오. (복수선택 · 기말 추가)', options: ['환자의 조혈모세포를 Ex vivo 방식으로 편집한다.', 'BCL11A 유전자 발현을 감소시킨다.', '태아 헤모글로빈(HbF)의 생산을 증가시킨다.'], answer: [0, 1, 2], explanation: 'CRISPR-Cas9 기반 치료제 Casgevy는 환자 조혈모세포를 체외(ex vivo) 편집해 BCL11A 억제 조절 부위를 표적함으로써 태아 헤모글로빈(HbF) 발현을 높여 겸상적혈구병·베타지중해빈혈 증상을 완화합니다.' },
+            { id: 112, part: 2, type: 'multiple', stem: '차세대 염기서열 분석(NGS)에 대한 설명으로 옳은 것을 모두 고르시오. (복수선택 · 기말 추가)', options: ['대량 병렬 시퀀싱(Massively parallel sequencing) 기술이 핵심 원리이다.', 'DNA 조각을 한 번에 한 개씩만 느리게 해독한다.', '대규모 유전체·전사체 분석에 최적화되어 있다.', 'SBS(합성 중 염기서열 분석), SBL 등 다양한 기반 기술이 존재한다.'], answer: [0, 2, 3], explanation: 'NGS는 수백만~수십억 개의 DNA 단편을 동시에 병렬 해독하여 대규모 게놈 분석을 빠르고 경제적으로 수행하며, SBS 등 여러 플랫폼 원리가 활용됩니다.' },
+            { id: 113, part: 2, type: 'text', stem: 'CRISPR-Cas9은 누구의 적응면역(방어)체계를 활용한 유전자 편집 기술인가? (기말 추가)', answer: ['박테리아', '세균', 'bacteria'], displayAnswer: '박테리아 (세균)', placeholder: '정답 입력 (예: 박테리아)', explanation: 'CRISPR-Cas 시스템은 박테리아(세균)와 고세균이 침입한 박테리오파지나 플라스미드 DNA를 기억하고 절단해 방어하는 면역 기작에서 유래했습니다.' },
+            { id: 114, part: 2, type: 'single', stem: '유전자·세포 치료에 대한 설명으로 알맞은 것은? (기말 추가)', options: ['환자 세포를 채취해 변형한 뒤 환자에게 재주입하는 체외(ex vivo) 방식의 예로 CAR-T 치료 등이 있다.', '체내(in vivo) 치료와 체외(ex vivo) 치료는 모두 생식세포 유전자만 교정한다.', '유전자 치료는 세포 주입 과정을 전혀 쓰지 않는다.'], answer: [0], explanation: '환자에서 면역세포(T세포)나 줄기세포를 채취한 뒤 유전자를 도입·변형해 다시 주입하는 방식은 체외(ex vivo) 치료의 대표적 사례입니다.' },
+            { id: 115, part: 2, type: 'multiple', stem: '16S rRNA 시퀀싱에 대한 설명으로 옳지 않은 것을 모두 고르시오. (복수선택 · 기말 추가)', options: ['16S rRNA 유전자를 원핵생물(세균·고세균) 분류 마커로 활용한다.', '메타게놈 샷건에 비해 상대적으로 비용이 낮고 군집 구성을 빠르게 파악할 수 있다.', '바이러스·진균을 포함한 모든 미생물을 빠짐없이 식별할 수 있다.', '대부분의 경우 종(species)이나 균주(strain) 수준까지 항상 완벽히 구분한다.'], answer: [2, 3], explanation: '16S rRNA amplicon 시퀀싱은 세균·고세균 중심의 계통 조성 파악에 유용하지만, 바이러스나 진균(ITS 등 활용)은 직접 포괄하지 못하며 짧은 영역만으로는 종·균주 수준 해상도에 한계가 있습니다.' },
+            { id: 116, part: 2, type: 'single', stem: '마이크로바이옴이 \'제2의 게놈(Second genome)\'이라고 불리는 이유로 가장 적절한 것은? (기말 추가)', options: ['인간 유전체와 달리 식이·환경·생활습관·약물 등에 따라 역동적으로 변하며 숙주 대사와 면역에 막대한 유전적·기능적 영향을 미치기 때문이다.', '인간 게놈과 완전히 동일한 염기서열로 평생 단 한 글자도 변하지 않기 때문이다.'], answer: [0], explanation: '장내 미생물 군집은 방대한 유전자 풀을 제공하면서 식단, 생활환경, 항생제, 질병 상태에 따라 변화해 숙주의 건강과 대사에 큰 영향을 주므로 \'제2의 게놈\'으로 불립니다.' },
+            { id: 117, part: 2, type: 'multiple', stem: '인체가 스스로 충분히 합성하지 못하거나 장내 미생물의 생산·공급이 중요한 비타민은? (복수선택 · 기말 추가)', options: ['비타민 K', '비타민 D', '비타민 B군(비오틴, 엽산, 비타민 B12 등)', '비타민 A'], answer: [0, 2], explanation: '장내 미생물은 혈액응고에 필요한 비타민 K와 비오틴·엽산·B12 등 일부 비타민 B군을 합성·공급하는 역할을 합니다.' },
+            { id: 118, part: 2, type: 'multiple', stem: '장-뇌 축(Gut-Brain Axis)의 주요 소통 경로로 옳은 것을 모두 고르시오. (복수선택 · 기말 추가)', options: ['미주신경(Vagus nerve) 등 장신경계·자율신경계를 통한 신경 경로', '장내 면역세포가 분비한 사이토카인 등이 혈류를 통해 전달되는 면역 경로', '미생물이 생성한 대사산물(SCFAs, 담즙산 유도체 등)이 혈액을 통해 작용하는 대사·내분비 경로'], answer: [0, 1, 2], explanation: '장-뇌 축은 미주신경 등 신경 연결, 사이토카인 등 면역 신호, SCFAs·신경전달물질 전구체 등 대사산물을 통해 양방향으로 소통합니다.' },
+            { id: 119, part: 2, type: 'multiple', stem: '장-뇌 축과 신경전달물질에 대한 설명으로 옳은 것을 모두 고르시오. (복수선택 · 기말 추가)', options: ['미생물이 만든 SCFA가 장 크로마핀세포(EC cell)를 자극해 숙주의 세로토닌(5-HT) 생성·분비를 유도할 수 있다.', 'GABA 등 일부 신경활성 물질은 장내 미생물에 의해서도 생산될 수 있다.', '인체 내 세로토닌의 대부분(약 90% 이상)은 뇌가 아닌 장관에 존재한다.'], answer: [0, 1, 2], explanation: '체내 세로토닌의 대다수는 장 점막의 장크로마핀세포에 존재하며, 미생물 대사산물(SCFAs 등)이 세로토닌 분비를 자극하고 일부 균주는 GABA 등 신경전달물질을 생성할 수 있습니다.' },
+            { id: 120, part: 2, type: 'single', stem: '생체재료 및 인공고관절에 대한 설명으로 옳은 것은? (기말 추가)', options: ['고분자와 금속 관절면은 마찰이 전혀 발생하지 않는다.', '인공관절의 마모 입자(Wear debris)는 대식세포 반응을 일으키지 않고 조직 회복을 촉진한다.', '인공고관절에서 PMMA 골시멘트는 임플란트 고정에 사용되며, 세라믹(알루미나·지르코니아)은 강도와 내마모성이 우수하다.'], answer: [2], explanation: '인공고관절 수술에서 PMMA 시멘트는 보철물 고정에 활용되며, 알루미나·지르코니아 세라믹은 높은 경도와 내마모성을 지닙니다. 반면 마모 입자는 대식세포 활성과 골용해(osteolysis)를 유발할 수 있습니다.' }
+        ];
+
+        // =====================================================================
+        // 2. 멀티과목 상태 관리 (과목별 완전 분리 저장)
+        // =====================================================================
+        const STORAGE_KEY = 'biomed_multi_subject_cbt_v1';
+        const GEMINI_KEY_STORAGE = 'biomed_cbt_gemini_key_v1';
+        const DEFAULT_SUBJECT_ID = 'subj_biomed_120';
+
+        function createDefaultSubject() {
+            return {
+                id: DEFAULT_SUBJECT_ID,
+                name: '의생명과학 (기본 120문항)',
+                isDefault: true,
+                lectureNotes: '',
+                pastRawText: '',
+                pastQuestions: [],
+                predictedQuestions: [],
+                records: {}
+            };
+        }
+
+        let appState = {
+            currentSubjectId: DEFAULT_SUBJECT_ID,
+            subjects: {
+                [DEFAULT_SUBJECT_ID]: createDefaultSubject()
+            }
+        };
+
+        let examMode = 'builtin120'; // 'builtin120' | 'past' | 'predicted' | 'combined'
+        let currentFilter = 'all'; // 'all' | 'part1' | 'part2' | 'wrong'
+        let filteredIndices = [];
+        let currentPos = 0;
+
+        function loadAppState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && parsed.subjects && Object.keys(parsed.subjects).length > 0) {
+                        appState = parsed;
+                    }
+                }
+                if (!appState.subjects[DEFAULT_SUBJECT_ID]) {
+                    appState.subjects[DEFAULT_SUBJECT_ID] = createDefaultSubject();
+                }
+                if (!appState.subjects[appState.currentSubjectId]) {
+                    appState.currentSubjectId = DEFAULT_SUBJECT_ID;
+                }
+            } catch (err) {
+                console.warn('저장소 복원 오류:', err);
+                appState = {
+                    currentSubjectId: DEFAULT_SUBJECT_ID,
+                    subjects: { [DEFAULT_SUBJECT_ID]: createDefaultSubject() }
+                };
+            }
+        }
+
+        function persistAppState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                console.warn('저장소 기록 실패:', err);
+            }
+        }
+
+        function getCurrentSubject() {
+            return appState.subjects[appState.currentSubjectId] || appState.subjects[DEFAULT_SUBJECT_ID];
+        }
+
+        function getActivePool() {
+            const subj = getCurrentSubject();
+            if (examMode === 'builtin120') {
+                return subj.isDefault ? BUILTIN_QUESTIONS : [];
+            }
+            if (examMode === 'past') {
+                return subj.pastQuestions || [];
+            }
+            if (examMode === 'predicted') {
+                return subj.predictedQuestions || [];
+            }
+            return [...(subj.pastQuestions || []), ...(subj.predictedQuestions || [])];
+        }
+
+        // =====================================================================
+        // 3. 과목 전환 / 생성 / 삭제 / 내보내기·가져오기
+        // =====================================================================
+        function renderSubjectSelector() {
+            const select = document.getElementById('subject-select');
+            select.innerHTML = '';
+
+            Object.values(appState.subjects).forEach(subj => {
+                const opt = document.createElement('option');
+                opt.value = subj.id;
+                const customTotal = (subj.pastQuestions?.length || 0) + (subj.predictedQuestions?.length || 0);
+                const baseCount = subj.isDefault ? BUILTIN_QUESTIONS.length : 0;
+                opt.textContent = `${subj.name} (기본 ${baseCount} · 기출/예상 ${customTotal})`;
+                if (subj.id === appState.currentSubjectId) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+
+            const cur = getCurrentSubject();
+            const delBtn = document.getElementById('btn-delete-subject');
+            delBtn.disabled = !!cur.isDefault;
+            delBtn.classList.toggle('opacity-40', !!cur.isDefault);
+            delBtn.classList.toggle('cursor-not-allowed', !!cur.isDefault);
+        }
+
+        function switchSubject(subjectId) {
+            if (!appState.subjects[subjectId]) return;
+            appState.currentSubjectId = subjectId;
+            persistAppState();
+
+            const subj = getCurrentSubject();
+            // 기본 과목이면 기본 120문항 모드로, 커스텀 과목이면 가용 모드로 자동 전환
+            if (subj.isDefault) {
+                setExamMode('builtin120');
+            } else if ((subj.pastQuestions?.length || 0) > 0) {
+                setExamMode('past');
+            } else if ((subj.predictedQuestions?.length || 0) > 0) {
+                setExamMode('predicted');
+            } else {
+                examMode = 'past';
+                updateModeButtonsUI();
+                updateBuiltinTabAvailability();
+                applyFilterToCurrentPool('all');
+                document.getElementById('studio-panel').classList.remove('hidden');
+            }
+
+            syncStudioInputs();
+            renderSubjectSelector();
+            showToast(`"${subj.name}" 과목으로 전환했습니다.`);
+        }
+
+        function createNewSubject() {
+            const input = document.getElementById('new-subject-name');
+            const name = (input.value || '').trim();
+            if (!name) {
+                showToast('추가할 과목명을 입력해 주세요.');
+                input.focus();
+                return;
+            }
+
+            const newId = 'subj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            appState.subjects[newId] = {
+                id: newId,
+                name,
+                isDefault: false,
+                lectureNotes: '',
+                pastRawText: '',
+                pastQuestions: [],
+                predictedQuestions: [],
+                records: {}
+            };
+            appState.currentSubjectId = newId;
+            input.value = '';
+            persistAppState();
+
+            examMode = 'past';
+            updateBuiltinTabAvailability();
+            updateModeButtonsUI();
+            syncStudioInputs();
+            renderSubjectSelector();
+            applyFilterToCurrentPool('all');
+            document.getElementById('studio-panel').classList.remove('hidden');
+            showToast(`"${name}" 과목이 생성되었습니다. 자료와 기출을 입력해 보세요!`);
+        }
+
+        function deleteCurrentSubject() {
+            const cur = getCurrentSubject();
+            if (cur.isDefault) {
+                showToast('기본 의생명과학 과목은 삭제할 수 없습니다.');
+                return;
+            }
+            const deletedName = cur.name;
+            delete appState.subjects[cur.id];
+            appState.currentSubjectId = DEFAULT_SUBJECT_ID;
+            persistAppState();
+            renderSubjectSelector();
+            setExamMode('builtin120');
+            syncStudioInputs();
+            showToast(`"${deletedName}" 과목을 삭제했습니다.`);
+        }
+
+        function exportCurrentSubjectJson() {
+            const subj = getCurrentSubject();
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                subject: subj
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${subj.name.replace(/[^가-힣a-zA-Z0-9_-]/g, '_')}_cbt.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`"${subj.name}" 과목 데이터를 JSON으로 저장했습니다.`);
+        }
+
+        function importSubjectJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(String(e.target?.result || '{}'));
+                    const rawSubj = parsed.subject || parsed;
+                    const subjName = String(rawSubj.name || file.name.replace(/\.json$/i, '') || '가져온 과목').trim();
+                    const newId = 'subj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+                    const pastList = Array.isArray(rawSubj.pastQuestions)
+                        ? rawSubj.pastQuestions.map((q, idx) => normalizeQuestion(q, newId + '_past_' + (idx + 1), 'past'))
+                        : [];
+                    const predList = Array.isArray(rawSubj.predictedQuestions)
+                        ? rawSubj.predictedQuestions.map((q, idx) => normalizeQuestion(q, newId + '_pred_' + (idx + 1), 'predicted'))
+                        : [];
+
+                    appState.subjects[newId] = {
+                        id: newId,
+                        name: subjName,
+                        isDefault: false,
+                        lectureNotes: String(rawSubj.lectureNotes || ''),
+                        pastRawText: String(rawSubj.pastRawText || ''),
+                        pastQuestions: pastList,
+                        predictedQuestions: predList,
+                        records: (rawSubj.records && typeof rawSubj.records === 'object') ? rawSubj.records : {}
+                    };
+                    appState.currentSubjectId = newId;
+                    persistAppState();
+                    renderSubjectSelector();
+                    syncStudioInputs();
+
+                    if (pastList.length > 0 && predList.length > 0) setExamMode('combined');
+                    else if (pastList.length > 0) setExamMode('past');
+                    else if (predList.length > 0) setExamMode('predicted');
+                    else setExamMode('past');
+
+                    showToast(`"${subjName}" 과목을 불러왔습니다.`);
+                } catch (err) {
+                    console.warn(err);
+                    showToast('올바른 과목 JSON 파일이 아닙니다.');
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        // =====================================================================
+        // 4. 출제 스튜디오 (수업자료 · 기출 파싱 · 내장/Gemini 예상문제 생성)
+        // =====================================================================
+        function toggleStudioView() {
+            const panel = document.getElementById('studio-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                syncStudioInputs();
+            }
+        }
+
+        function syncStudioInputs() {
+            const subj = getCurrentSubject();
+            document.getElementById('studio-heading').textContent = `[${subj.name}] 수업자료 · 역대 기출 입력 및 예상문제 생성`;
+            document.getElementById('lecture-notes-input').value = subj.lectureNotes || '';
+            document.getElementById('past-questions-input').value = subj.pastRawText || '';
+            updateStudioCountsUI();
+        }
+
+        function onStudioInputsChanged() {
+            const subj = getCurrentSubject();
+            subj.lectureNotes = document.getElementById('lecture-notes-input').value;
+            subj.pastRawText = document.getElementById('past-questions-input').value;
+            persistAppState();
+            updateStudioCountsUI();
+        }
+
+        function updateStudioCountsUI() {
+            const subj = getCurrentSubject();
+            const notesLen = (subj.lectureNotes || '').trim().length;
+            const pastCount = subj.pastQuestions?.length || 0;
+            const predCount = subj.predictedQuestions?.length || 0;
+
+            document.getElementById('lecture-stats').textContent = `${notesLen.toLocaleString()}자 입력됨`;
+            document.getElementById('past-parse-status').textContent = `등록된 기출: ${pastCount}문항`;
+            document.getElementById('mode-builtin-count').textContent = subj.isDefault ? BUILTIN_QUESTIONS.length : 0;
+            document.getElementById('mode-past-count').textContent = pastCount;
+            document.getElementById('mode-pred-count').textContent = predCount;
+            document.getElementById('mode-comb-count').textContent = pastCount + predCount;
+        }
+
+        function updateBuiltinTabAvailability() {
+            const subj = getCurrentSubject();
+            const btn = document.querySelector('[data-mode="builtin120"]');
+            if (!subj.isDefault) {
+                btn.classList.add('opacity-40');
+            } else {
+                btn.classList.remove('opacity-40');
+            }
+        }
+
+        function setExamMode(mode) {
+            const subj = getCurrentSubject();
+            if (mode === 'builtin120' && !subj.isDefault) {
+                showToast('기본 120문항은 "의생명과학 (기본 120문항)" 과목에서 제공됩니다.');
+                return;
+            }
+
+            if (mode !== 'builtin120') {
+                const count = mode === 'past'
+                    ? (subj.pastQuestions?.length || 0)
+                    : mode === 'predicted'
+                        ? (subj.predictedQuestions?.length || 0)
+                        : ((subj.pastQuestions?.length || 0) + (subj.predictedQuestions?.length || 0));
+
+                if (count === 0) {
+                    showToast('해당 모드에 문항이 없습니다. 출제 스튜디오에서 기출을 등록하거나 예상문제를 생성해 주세요.');
+                    document.getElementById('studio-panel').classList.remove('hidden');
+                    syncStudioInputs();
+                    return;
+                }
+            }
+
+            examMode = mode;
+            currentFilter = 'all';
+            updateModeButtonsUI();
+
+            const isBuiltin = mode === 'builtin120' && subj.isDefault;
+            document.querySelector('[data-filter="part1"]').classList.toggle('hidden', !isBuiltin);
+            document.querySelector('[data-filter="part2"]').classList.toggle('hidden', !isBuiltin);
+
+            const modeLabel = mode === 'builtin120'
+                ? '기본 120문항'
+                : mode === 'past'
+                    ? '역대 기출 모드'
+                    : mode === 'predicted'
+                        ? '예상문제 생성 모드'
+                        : '기출+예상 통합 모드';
+
+            document.getElementById('header-subtitle').textContent = `${subj.name} · ${modeLabel}`;
+            applyFilterToCurrentPool('all');
+        }
+
+        function updateModeButtonsUI() {
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === examMode;
+                btn.className = active
+                    ? 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-900 text-white transition cursor-pointer'
+                    : 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+            });
+            updateBuiltinTabAvailability();
+        }
+
+        function handleTextFileUpload(event, targetKind) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = String(e.target?.result || '');
+                const subj = getCurrentSubject();
+                if (targetKind === 'notes') {
+                    subj.lectureNotes = text;
+                    document.getElementById('lecture-notes-input').value = text;
+                } else {
+                    subj.pastRawText = text;
+                    document.getElementById('past-questions-input').value = text;
+                }
+                persistAppState();
+                updateStudioCountsUI();
+                showToast(`"${file.name}" 파일을 불러왔습니다.`);
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        function handlePastFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = String(e.target?.result || '');
+                const subj = getCurrentSubject();
+
+                if (file.name.toLowerCase().endsWith('.json')) {
+                    try {
+                        const parsed = JSON.parse(content);
+                        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : null);
+                        if (list) {
+                            subj.pastQuestions = list.map((item, idx) => normalizeQuestion(item, `${subj.id}_past_${idx + 1}`, 'past'));
+                            persistAppState();
+                            updateStudioCountsUI();
+                            setExamMode('past');
+                            showToast(`JSON 기출 ${subj.pastQuestions.length}문항을 등록했습니다.`);
+                            return;
+                        }
+                    } catch (_) {}
+                }
+
+                subj.pastRawText = content;
+                document.getElementById('past-questions-input').value = content;
+                persistAppState();
+                showToast(`"${file.name}" 파일을 불러왔습니다. [기출문제 등록 및 풀기]를 눌러 반영하세요.`);
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        function normalizeQuestion(raw, id, sourceTag) {
+            const type = raw.type === 'multiple' ? 'multiple' : (raw.type === 'text' ? 'text' : 'single');
+            const options = Array.isArray(raw.options) && raw.options.length >= 2
+                ? raw.options.map(o => String(o))
+                : ['보기 ①', '보기 ②', '보기 ③', '보기 ④'];
+
+            let answer;
+            if (type === 'text') {
+                answer = Array.isArray(raw.answer)
+                    ? raw.answer.map(a => String(a).trim()).filter(Boolean)
+                    : [String(raw.answer || '').trim()].filter(Boolean);
+                if (answer.length === 0) answer = ['정답'];
+            } else {
+                const arr = Array.isArray(raw.answer) ? raw.answer : [raw.answer];
+                const valid = arr
+                    .map(n => Number(n))
+                    .filter(n => Number.isInteger(n) && n >= 0 && n < options.length);
+                answer = valid.length > 0 ? Array.from(new Set(valid)).sort((a, b) => a - b) : [0];
+            }
+
+            return {
+                id: String(raw.id || id),
+                part: sourceTag === 'predicted' ? 2 : 1,
+                sourceTag,
+                type,
+                stem: String(raw.stem || '문제 문항').trim(),
+                options,
+                answer,
+                displayAnswer: raw.displayAnswer ? String(raw.displayAnswer) : (type === 'text' ? answer.join(', ') : undefined),
+                explanation: String(raw.explanation || '입력된 수업자료 및 기출 패턴을 기반으로 구성된 문항입니다.').trim()
+            };
+        }
+
+        function parsePastQuestionsText(rawText, subjId) {
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const items = [];
+            let current = null;
+
+            const qStartRegex = /^(\d+)[\.\)]\s+(.+)/;
+            const ansRegex = /^(정답|답|answer)\s*[:：]\s*(.+)/i;
+            const expRegex = /^(해설|설명|explanation)\s*[:：]\s*(.+)/i;
+            const circMap = { '①': 0, '②': 1, '③': 2, '④': 3, '⑤': 4 };
+
+            for (const line of lines) {
+                const qMatch = line.match(qStartRegex);
+                if (qMatch && (!current || current.options.length > 0)) {
+                    if (current && current.stem) {
+                        items.push(buildParsedPastQuestion(current, items.length, subjId));
+                    }
+                    current = {
+                        stem: qMatch[2].trim(),
+                        options: [],
+                        rawAnswer: '',
+                        explanation: ''
+                    };
+                    continue;
+                }
+
+                if (!current) continue;
+
+                const ansMatch = line.match(ansRegex);
+                if (ansMatch) {
+                    current.rawAnswer = ansMatch[2].trim();
+                    continue;
+                }
+
+                const expMatch = line.match(expRegex);
+                if (expMatch) {
+                    current.explanation = expMatch[2].trim();
+                    continue;
+                }
+
+                if (/^[①②③④⑤]/.test(line)) {
+                    const parts = line.split(/(?=[①②③④⑤])/).map(s => s.trim()).filter(Boolean);
+                    parts.forEach(p => {
+                        const idx = circMap[p[0]];
+                        if (idx !== undefined) {
+                            current.options.push(p.slice(1).trim());
+                        }
+                    });
+                } else if (/^[1-5][\)\.]\s+/.test(line)) {
+                    current.options.push(line.replace(/^[1-5][\)\.]\s+/, '').trim());
+                } else if (current.options.length === 0) {
+                    current.stem += ' ' + line;
+                } else {
+                    current.explanation = current.explanation ? `${current.explanation} ${line}` : line;
+                }
+            }
+
+            if (current && current.stem) {
+                items.push(buildParsedPastQuestion(current, items.length, subjId));
+            }
+
+            return items;
+        }
+
+        function buildParsedPastQuestion(item, idx, subjId) {
+            const options = item.options.length >= 2
+                ? item.options
+                : ['해당 진술이 옳다', '해당 진술이 옳지 않다', '조건에 따라 다르다', '관련이 없다'];
+
+            const circMap = { '①': 0, '②': 1, '③': 2, '④': 3, '⑤': 4 };
+            const ansList = [];
+
+            if (item.rawAnswer) {
+                for (const ch of item.rawAnswer) {
+                    if (circMap[ch] !== undefined && !ansList.includes(circMap[ch])) {
+                        ansList.push(circMap[ch]);
+                    } else if (/[1-5]/.test(ch)) {
+                        const n = Number(ch) - 1;
+                        if (n >= 0 && n < options.length && !ansList.includes(n)) {
+                            ansList.push(n);
+                        }
+                    }
+                }
+            }
+
+            const finalAns = ansList.length > 0 ? ansList.sort((a, b) => a - b) : [0];
+
+            return {
+                id: `${subjId}_past_${idx + 1}`,
+                part: 1,
+                sourceTag: 'past',
+                type: finalAns.length > 1 ? 'multiple' : 'single',
+                stem: item.stem,
+                options,
+                answer: finalAns,
+                explanation: item.explanation || '입력하신 역대 기출문제 데이터에서 추출된 문항입니다.'
+            };
+        }
+
+        function applyPastQuestionsFromInput() {
+            const subj = getCurrentSubject();
+            const raw = document.getElementById('past-questions-input').value.trim();
+            subj.pastRawText = raw;
+            subj.lectureNotes = document.getElementById('lecture-notes-input').value;
+
+            if (!raw) {
+                showToast('역대 기출문제 텍스트를 먼저 입력해 주세요.');
+                return;
+            }
+
+            const parsed = parsePastQuestionsText(raw, subj.id);
+            if (parsed.length === 0) {
+                showToast('문제 번호(예: 1. ...) 형식을 인식하지 못했습니다.');
+                return;
+            }
+
+            subj.pastQuestions = parsed;
+            persistAppState();
+            updateStudioCountsUI();
+            renderSubjectSelector();
+            setExamMode('past');
+            showToast(`"${subj.name}"에 기출 ${parsed.length}문항을 등록했습니다!`);
+        }
+
+        function buildRuleBasedPredicted(notesText, pastItems, count, subjId) {
+            const cleanNotes = (notesText || '').trim();
+            const sentences = cleanNotes
+                .split(/[.!?。\n]+/)
+                .map(s => s.trim())
+                .filter(s => s.length >= 12 && s.length <= 160);
+
+            const conceptPairs = [];
+            const regexes = [
+                /([가-힣A-Za-z0-9\-\s]{2,24}?)(?:은|는|이란|란)\s+([^,.]+(?:이다|한다|된다|작용한다|조절한다|억제한다|촉진한다))/g,
+                /([가-힣A-Za-z0-9\-\s]{2,24}?)\s*(?:→|->|:)\s*([^,.]+)/g
+            ];
+
+            for (const rx of regexes) {
+                let m;
+                while ((m = rx.exec(cleanNotes)) !== null) {
+                    const term = m[1].trim();
+                    const desc = m[2].trim();
+                    if (term.length >= 2 && term.length <= 24 && desc.length >= 4 && desc.length <= 90) {
+                        conceptPairs.push({ term, desc });
+                    }
+                }
+            }
+
+            (pastItems || []).forEach(pq => {
+                if (pq.stem && pq.stem.length >= 10) {
+                    sentences.push(`기출 출제 포인트: ${pq.stem}`);
+                }
+            });
+
+            const pool = sentences.length > 0
+                ? sentences
+                : ['수업자료의 핵심 개념과 기전을 정확히 구분하여 적용해야 한다.'];
+
+            const generated = [];
+            for (let i = 0; i < count; i++) {
+                const qId = `${subjId}_pred_${Date.now()}_${i + 1}`;
+                if (i < conceptPairs.length && i % 2 === 0) {
+                    const pair = conceptPairs[i];
+                    const distractors = conceptPairs
+                        .filter((_, idx) => idx !== i)
+                        .map(p => p.desc)
+                        .slice(0, 3);
+
+                    while (distractors.length < 3) {
+                        distractors.push(`'${pair.term}'과 무관한 일반적 설명이다.`);
+                    }
+
+                    const options = [pair.desc, ...distractors];
+                    const ansIdx = i % 4;
+                    const tmp = options[0];
+                    options[0] = options[ansIdx];
+                    options[ansIdx] = tmp;
+
+                    generated.push({
+                        id: qId,
+                        part: 2,
+                        sourceTag: 'predicted',
+                        type: 'single',
+                        stem: `[기출 기반 예상] '${pair.term}'에 대한 설명으로 가장 적절한 것은?`,
+                        options,
+                        answer: [ansIdx],
+                        explanation: `수업자료의 '${pair.term}' 관련 핵심 내용('${pair.desc}')을 바탕으로 구성한 예상문제입니다.`
+                    });
+                } else {
+                    const baseSent = pool[i % pool.length];
+                    const isWrongType = i % 3 === 1;
+                    const options = isWrongType
+                        ? [
+                            `${baseSent.replace(/이다\.?$/, '')}이 아니라 항상 반대 방향으로만 작용한다.`,
+                            baseSent,
+                            '관련 기전과 조건을 함께 고려해야 한다.',
+                            '핵심 개념의 적용 범위를 정확히 파악해야 한다.'
+                        ]
+                        : [
+                            baseSent,
+                            '제시된 원리와 반대로 항상 일정하게 고정되어 변하지 않는다.',
+                            '외부 조건이나 자극과 전혀 무관하게 독립적으로 발생한다.',
+                            '예외 없이 단 한 가지 경우에만 국한된다.'
+                        ];
+
+                    const ansIdx = i % 4;
+                    const tmp = options[0];
+                    options[0] = options[ansIdx];
+                    options[ansIdx] = tmp;
+
+                    generated.push({
+                        id: qId,
+                        part: 2,
+                        sourceTag: 'predicted',
+                        type: 'single',
+                        stem: isWrongType
+                            ? `[기출 기반 예상] 다음 중 옳지 않은 설명은?`
+                            : `[기출 기반 예상] 다음 제시된 내용과 가장 부합하는 설명을 고르시오.`,
+                        options,
+                        answer: [ansIdx],
+                        explanation: `근거 자료: "${baseSent}"`
+                    });
+                }
+            }
+
+            return generated;
+        }
+
+        async function callGeminiForPredicted(apiKey, notesText, pastItems, count, subjId) {
+            const pastSummary = (pastItems || []).slice(0, 12).map((p, idx) => `${idx + 1}. ${p.stem}`).join('\n');
+            const prompt = `당신은 대학 시험 출제위원입니다. 아래 [수업자료]와 [역대 기출 경향]을 바탕으로 예상 객관식 문제 ${count}개를 JSON 배열로만 출력하세요.
+각 원소는 {"stem": "질문", "options": ["보기1", "보기2", "보기3", "보기4"], "answer": [정답인덱스0부터3], "explanation": "해설"} 형식을 지키세요.
+
+[수업자료]
+${(notesText || '핵심 강의 요약').slice(0, 4000)}
+
+[역대 기출 경향]
+${pastSummary || '개념 이해, 비교, 옳은/옳지 않은 문항'}`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                })
+            });
+
+            if (!res.ok) {
+                throw new Error(`Gemini API 오류 (${res.status})`);
+            }
+
+            const data = await res.json();
+            const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+            const cleaned = textOut.replace(/```json|```/gi, '').trim();
+            const arr = JSON.parse(cleaned);
+            if (!Array.isArray(arr) || arr.length === 0) {
+                throw new Error('빈 문항 배열');
+            }
+
+            return arr.slice(0, count).map((item, idx) => normalizeQuestion(item, `${subjId}_pred_${Date.now()}_${idx + 1}`, 'predicted'));
+        }
+
+        function saveGeminiKey() {
+            try {
+                const key = document.getElementById('gemini-api-key-input').value.trim();
+                localStorage.setItem(GEMINI_KEY_STORAGE, key);
+            } catch (_) {}
+        }
+
+        async function generatePredictedQuestions() {
+            const subj = getCurrentSubject();
+            const notesVal = document.getElementById('lecture-notes-input').value.trim();
+            const pastRawVal = document.getElementById('past-questions-input').value.trim();
+            subj.lectureNotes = notesVal;
+            subj.pastRawText = pastRawVal;
+
+            if (pastRawVal && (!subj.pastQuestions || subj.pastQuestions.length === 0)) {
+                const parsed = parsePastQuestionsText(pastRawVal, subj.id);
+                if (parsed.length > 0) subj.pastQuestions = parsed;
+            }
+
+            if (!notesVal && (!subj.pastQuestions || subj.pastQuestions.length === 0)) {
+                showToast('수업자료나 역대 기출문제를 먼저 입력해 주세요.');
+                return;
+            }
+
+            const count = Number(document.getElementById('gen-question-count').value) || 8;
+            const apiKey = document.getElementById('gemini-api-key-input').value.trim();
+            saveGeminiKey();
+
+            const btn = document.getElementById('btn-generate-predicted');
+            btn.disabled = true;
+            btn.textContent = '예상문제 생성 중...';
+
+            try {
+                let generated = [];
+                if (apiKey) {
+                    try {
+                        generated = await callGeminiForPredicted(apiKey, notesVal, subj.pastQuestions, count, subj.id);
+                        showToast(`Gemini AI로 예상문제 ${generated.length}문항을 생성했습니다!`);
+                    } catch (err) {
+                        console.warn('Gemini 호출 실패, 내장 생성기 사용:', err);
+                        generated = buildRuleBasedPredicted(notesVal, subj.pastQuestions, count, subj.id);
+                        showToast('내장 생성기로 예상문제를 생성했습니다.');
+                    }
+                } else {
+                    generated = buildRuleBasedPredicted(notesVal, subj.pastQuestions, count, subj.id);
+                    showToast(`내장 생성기로 예상문제 ${generated.length}문항을 생성했습니다!`);
+                }
+
+                subj.predictedQuestions = generated;
+                persistAppState();
+                updateStudioCountsUI();
+                renderSubjectSelector();
+                setExamMode('predicted');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '예상문제 생성하기';
+            }
+        }
+
+        function loadSampleStudyPack() {
+            const subj = getCurrentSubject();
+            subj.lectureNotes =
+                '압력수용기 반사는 대동맥궁과 경동맥동의 압력수용기가 혈압 변화를 감지해 뇌간을 거쳐 자율신경계로 혈압을 조절하는 음성 피드백 기전이다. ' +
+                'HPA 축은 시상하부 CRH, 뇌하수체 전엽 ACTH, 부신피질 코티솔로 이어지는 스트레스 반응 축이며, 코티솔은 혈당을 높이고 염증을 억제한다.';
+            subj.pastRawText =
+                '1. 혈압이 상승했을 때 압력수용기 반사에 의해 나타나는 변화로 옳은 것은?\n' +
+                '① 교감신경 활성 증가 ② 부교감신경 활성 증가 ③ 심박수 급증 ④ 혈관 수축 강화\n' +
+                '정답: ②\n' +
+                '해설: 혈압 상승 시 압력수용기 자극이 증가해 부교감신경을 활성화하고 교감신경을 억제하여 심박수와 혈압을 낮춥니다.';
+
+            subj.pastQuestions = parsePastQuestionsText(subj.pastRawText, subj.id);
+            subj.predictedQuestions = buildRuleBasedPredicted(subj.lectureNotes, subj.pastQuestions, 6, subj.id);
+            persistAppState();
+            syncStudioInputs();
+            renderSubjectSelector();
+            setExamMode('combined');
+            showToast(`"${subj.name}"에 샘플 자료와 기출/예상문항을 채웠습니다!`);
+        }
+
+        function clearSubjectCustomData() {
+            const subj = getCurrentSubject();
+            subj.pastQuestions = [];
+            subj.predictedQuestions = [];
+            subj.pastRawText = '';
+            persistAppState();
+            syncStudioInputs();
+            renderSubjectSelector();
+            if (subj.isDefault) {
+                setExamMode('builtin120');
+            } else {
+                examMode = 'past';
+                updateModeButtonsUI();
+                applyFilterToCurrentPool('all');
+            }
+            showToast(`"${subj.name}"의 커스텀 기출·예상문제를 비웠습니다.`);
+        }
+
+        // =====================================================================
+        // 5. 필터링, 네비게이션, 문항 렌더링 및 채점
+        // =====================================================================
+        function applyFilterToCurrentPool(filterType) {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            currentFilter = filterType;
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isTarget = btn.dataset.filter === filterType;
+                if (filterType === 'wrong' && isTarget) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-rose-600 text-white transition cursor-pointer';
+                } else if (isTarget) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-900 text-white transition cursor-pointer';
+                } else if (btn.dataset.filter === 'wrong') {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+                }
+            });
+
+            if (!pool || pool.length === 0) {
+                filteredIndices = [];
+                currentPos = 0;
+                renderAll();
+                return;
+            }
+
+            if (filterType === 'all') {
+                filteredIndices = pool.map((_, idx) => idx);
+            } else if (filterType === 'part1') {
+                filteredIndices = pool.map((q, idx) => q.part === 1 ? idx : -1).filter(i => i !== -1);
+            } else if (filterType === 'part2') {
+                filteredIndices = pool.map((q, idx) => q.part === 2 ? idx : -1).filter(i => i !== -1);
+            } else if (filterType === 'wrong') {
+                const wrongs = pool.map((q, idx) => {
+                    const rec = subj.records?.[q.id];
+                    return (rec && rec.isSubmitted && !rec.isCorrect) ? idx : -1;
+                }).filter(i => i !== -1);
+
+                if (wrongs.length === 0) {
+                    showToast('현재 모드에 채점된 오답 문항이 없습니다.');
+                    applyFilterToCurrentPool('all');
+                    return;
+                }
+                filteredIndices = wrongs;
+            }
+
+            currentPos = 0;
+            renderAll();
+        }
+
+        function setFilter(filterType) {
+            applyFilterToCurrentPool(filterType);
+        }
+
+        function jumpToQuestionByIndex(qIndex) {
+            const posInFilter = filteredIndices.indexOf(qIndex);
+            if (posInFilter !== -1) {
+                currentPos = posInFilter;
+                renderQuestion();
+                renderPalette();
+            } else {
+                applyFilterToCurrentPool('all');
+                currentPos = qIndex;
+                renderAll();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentPos > 0) {
+                currentPos--;
+                renderQuestion();
+                renderPalette();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentPos < filteredIndices.length - 1) {
+                currentPos++;
+                renderQuestion();
+                renderPalette();
+            } else {
+                showToast('현재 목록의 마지막 문항입니다.');
+            }
+        }
+
+        function renderQuestion() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            const qIdx = filteredIndices[currentPos];
+            const q = pool[qIdx];
+
+            const visualContainer = document.getElementById('q-visual-container');
+            const inputArea = document.getElementById('q-input-area');
+            const feedbackBox = document.getElementById('q-feedback-box');
+
+            if (!q) {
+                document.getElementById('q-number-label').textContent = '문항 없음';
+                document.getElementById('q-stem').textContent = `"${subj.name}"의 현재 모드에 등록된 문제가 아직 없습니다. 상단의 [출제 스튜디오]에서 수업자료나 역대 기출문제를 입력해 보세요.`;
+                visualContainer.classList.add('hidden');
+                feedbackBox.classList.add('hidden');
+                inputArea.innerHTML = `<button type="button" onclick="toggleStudioView()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">출제 스튜디오 열기</button>`;
+                document.getElementById('btn-prev').disabled = true;
+                document.getElementById('btn-check').disabled = true;
+                document.getElementById('btn-next').disabled = true;
+                return;
+            }
+
+            document.getElementById('btn-check').disabled = false;
+            document.getElementById('btn-next').disabled = false;
+
+            if (!subj.records) subj.records = {};
+            const record = subj.records[q.id] || {
+                userAnswer: q.type === 'text' ? '' : [],
+                isSubmitted: false,
+                isCorrect: false
+            };
+
+            const partBadge = document.getElementById('q-part-badge');
+            if (examMode === 'builtin120' && subj.isDefault) {
+                partBadge.textContent = q.part === 1 ? 'Part 1 · 퀴즈 공통' : 'Part 2 · 기말 추가';
+                partBadge.className = q.part === 1
+                    ? 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-900'
+                    : 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-900';
+            } else {
+                partBadge.textContent = q.sourceTag === 'predicted' ? '예상문항' : '역대 기출';
+                partBadge.className = q.sourceTag === 'predicted'
+                    ? 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-900'
+                    : 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-900';
+            }
+
+            const displayNum = (examMode === 'builtin120' && subj.isDefault) ? q.id : (qIdx + 1);
+            document.getElementById('q-number-label').textContent = `문제 ${displayNum}번`;
+
+            const sourceBadge = document.getElementById('q-source-badge');
+            if (q.sourceTag === 'predicted') {
+                sourceBadge.textContent = '기출 기반 예상';
+                sourceBadge.classList.remove('hidden');
+            } else {
+                sourceBadge.classList.add('hidden');
+            }
+
+            const typeBadge = document.getElementById('q-type-badge');
+            if (q.type === 'single') {
+                typeBadge.textContent = '단일 선택';
+                typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-200 text-slate-700';
+            } else if (q.type === 'multiple') {
+                typeBadge.textContent = '복수 선택 (모두 고르기)';
+                typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800';
+            } else {
+                typeBadge.textContent = '주관식 단답형';
+                typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-800';
+            }
+
+            const statusBadge = document.getElementById('q-status-badge');
+            if (!record.isSubmitted) {
+                statusBadge.textContent = '미채점';
+                statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600';
+            } else if (record.isCorrect) {
+                statusBadge.textContent = '정답 ✓';
+                statusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+                statusBadge.textContent = '오답 ✕';
+                statusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+            }
+
+            document.getElementById('q-stem').textContent = `${displayNum}. ${q.stem}`;
+
+            if (q.visual) {
+                visualContainer.innerHTML = q.visual;
+                visualContainer.classList.remove('hidden');
+            } else {
+                visualContainer.innerHTML = '';
+                visualContainer.classList.add('hidden');
+            }
+
+            inputArea.innerHTML = '';
+            const circleNums = ['①', '②', '③', '④', '⑤'];
+
+            if (q.type === 'single' || q.type === 'multiple') {
+                const selectedArr = Array.isArray(record.userAnswer) ? record.userAnswer : [];
+
+                q.options.forEach((optText, optIdx) => {
+                    const isSelected = selectedArr.includes(optIdx);
+                    const isCorrectOpt = q.answer.includes(optIdx);
+
+                    let cardClass = 'option-card w-full text-left p-3.5 sm:p-4 rounded-xl border flex items-start gap-3 cursor-pointer ';
+                    let badgeClass = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ';
+
+                    if (!record.isSubmitted) {
+                        if (isSelected) {
+                            cardClass += 'bg-blue-50 border-blue-600 ring-1 ring-blue-600 text-blue-950 font-semibold';
+                            badgeClass += 'bg-blue-600 text-white';
+                        } else {
+                            cardClass += 'bg-white border-slate-200 hover:border-blue-400 hover:bg-slate-50 text-slate-800';
+                            badgeClass += 'bg-slate-100 text-slate-600';
+                        }
+                    } else {
+                        cardClass += 'disabled-opt ';
+                        if (isCorrectOpt) {
+                            cardClass += 'bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold';
+                            badgeClass += 'bg-emerald-600 text-white';
+                        } else if (isSelected && !isCorrectOpt) {
+                            cardClass += 'bg-rose-50 border-rose-500 text-rose-950 font-semibold';
+                            badgeClass += 'bg-rose-600 text-white';
+                        } else {
+                            cardClass += 'bg-slate-50/70 border-slate-200 text-slate-500';
+                            badgeClass += 'bg-slate-200 text-slate-500';
+                        }
+                    }
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = cardClass;
+                    btn.onclick = () => handleOptionSelect(q, optIdx);
+
+                    const marker = q.type === 'multiple' ? (isSelected ? '☑' : '☐') : String(optIdx + 1);
+                    const optPrefix = circleNums[optIdx] || `${optIdx + 1}.`;
+
+                    btn.innerHTML = `
+                        <span class="${badgeClass}">${marker}</span>
+                        <span class="text-sm sm:text-base leading-snug flex-1">${optPrefix} ${optText}</span>
+                        ${record.isSubmitted && isCorrectOpt ? '<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md shrink-0">정답</span>' : ''}
+                        ${record.isSubmitted && isSelected && !isCorrectOpt ? '<span class="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md shrink-0">내 선택</span>' : ''}
+                    `;
+                    inputArea.appendChild(btn);
+                });
+            } else if (q.type === 'text') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = 'text-answer-input';
+                input.placeholder = q.placeholder || '정답을 입력하세요';
+                input.value = typeof record.userAnswer === 'string' ? record.userAnswer : '';
+                input.disabled = record.isSubmitted;
+                input.className = 'w-full p-4 rounded-xl border-2 text-base font-semibold outline-none transition ' +
+                    (record.isSubmitted
+                        ? (record.isCorrect ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-500 bg-rose-50 text-rose-900')
+                        : 'border-slate-300 focus:border-blue-600 bg-white text-slate-900');
+
+                input.addEventListener('input', (e) => {
+                    subj.records[q.id] = {
+                        userAnswer: e.target.value,
+                        isSubmitted: false,
+                        isCorrect: false
+                    };
+                    persistAppState();
+                });
+
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !record.isSubmitted) {
+                        checkCurrentAnswer();
+                    }
+                });
+
+                inputArea.appendChild(input);
+            }
+
+            if (record.isSubmitted) {
+                feedbackBox.classList.remove('hidden');
+                const ansLabels = q.type === 'text'
+                    ? (q.displayAnswer || q.answer.join(', '))
+                    : q.answer.map(i => circleNums[i] || `${i + 1}번`).join(', ');
+
+                document.getElementById('feedback-answer-tag').textContent = `정답: ${ansLabels}`;
+                document.getElementById('feedback-explanation').textContent = q.explanation;
+
+                if (record.isCorrect) {
+                    feedbackBox.className = 'mt-6 rounded-xl p-4 sm:p-5 border bg-emerald-50/80 border-emerald-300';
+                    document.getElementById('feedback-icon').textContent = '✅';
+                    document.getElementById('feedback-title').textContent = '정답입니다!';
+                    document.getElementById('feedback-title').className = 'font-bold text-base text-emerald-900';
+                    document.getElementById('feedback-answer-tag').className = 'text-xs sm:text-sm font-bold px-2.5 py-1 rounded-md bg-emerald-200 text-emerald-900';
+                } else {
+                    feedbackBox.className = 'mt-6 rounded-xl p-4 sm:p-5 border bg-rose-50/80 border-rose-300';
+                    document.getElementById('feedback-icon').textContent = '❌';
+                    document.getElementById('feedback-title').textContent = '오답입니다. 해설을 확인해 보세요.';
+                    document.getElementById('feedback-title').className = 'font-bold text-base text-rose-900';
+                    document.getElementById('feedback-answer-tag').className = 'text-xs sm:text-sm font-bold px-2.5 py-1 rounded-md bg-rose-200 text-rose-900';
+                }
+            } else {
+                feedbackBox.classList.add('hidden');
+            }
+
+            document.getElementById('btn-prev').disabled = (currentPos === 0);
+            const btnCheck = document.getElementById('btn-check');
+            if (record.isSubmitted) {
+                btnCheck.textContent = '다시 풀기';
+                btnCheck.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer';
+            } else {
+                btnCheck.textContent = '정답 확인';
+                btnCheck.className = 'px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer';
+            }
+        }
+
+        function handleOptionSelect(q, optIdx) {
+            const subj = getCurrentSubject();
+            if (!subj.records) subj.records = {};
+            const currentRec = subj.records[q.id];
+            if (currentRec && currentRec.isSubmitted) return;
+
+            let nextSel = Array.isArray(currentRec?.userAnswer) ? [...currentRec.userAnswer] : [];
+            if (q.type === 'single') {
+                nextSel = [optIdx];
+            } else {
+                const exists = nextSel.indexOf(optIdx);
+                if (exists !== -1) {
+                    nextSel.splice(exists, 1);
+                } else {
+                    nextSel.push(optIdx);
+                    nextSel.sort((a, b) => a - b);
+                }
+            }
+
+            subj.records[q.id] = {
+                userAnswer: nextSel,
+                isSubmitted: false,
+                isCorrect: false
+            };
+            persistAppState();
+            renderQuestion();
+        }
+
+        function checkCurrentAnswer() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            const q = pool[filteredIndices[currentPos]];
+            if (!q) return;
+
+            if (!subj.records) subj.records = {};
+            const rec = subj.records[q.id];
+
+            if (rec && rec.isSubmitted) {
+                subj.records[q.id] = {
+                    userAnswer: q.type === 'text' ? '' : [],
+                    isSubmitted: false,
+                    isCorrect: false
+                };
+                persistAppState();
+                renderAll();
+                return;
+            }
+
+            let isCorrect = false;
+            if (q.type === 'single' || q.type === 'multiple') {
+                const sel = Array.isArray(rec?.userAnswer) ? rec.userAnswer : [];
+                if (sel.length === 0) {
+                    showToast('선택지를 먼저 선택해 주세요.');
+                    return;
+                }
+                const sortedSel = [...sel].sort((a, b) => a - b);
+                const sortedAns = [...q.answer].sort((a, b) => a - b);
+                isCorrect = sortedSel.length === sortedAns.length &&
+                    sortedSel.every((val, idx) => val === sortedAns[idx]);
+
+                subj.records[q.id] = {
+                    userAnswer: sortedSel,
+                    isSubmitted: true,
+                    isCorrect
+                };
+            } else {
+                const rawVal = (rec?.userAnswer || '').trim();
+                if (!rawVal) {
+                    showToast('정답을 입력해 주세요.');
+                    return;
+                }
+                const norm = rawVal.toLowerCase().replace(/\s+/g, '');
+                isCorrect = q.answer.some(ans => String(ans).toLowerCase().replace(/\s+/g, '') === norm);
+
+                subj.records[q.id] = {
+                    userAnswer: rawVal,
+                    isSubmitted: true,
+                    isCorrect
+                };
+            }
+
+            persistAppState();
+            renderAll();
+        }
+
+        // =====================================================================
+        // 6. 팔레트, 헤더 통계, 모달, 초기화, 토스트
+        // =====================================================================
+        function renderPalette() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            const grid = document.getElementById('palette-grid');
+            grid.innerHTML = '';
+
+            if (!pool || filteredIndices.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-xs text-slate-400 text-center py-4">표시할 문항이 없습니다.</div>';
+                return;
+            }
+
+            const activeQId = pool[filteredIndices[currentPos]]?.id;
+
+            filteredIndices.forEach((qIdx) => {
+                const q = pool[qIdx];
+                const rec = subj.records?.[q.id];
+                const isActive = q.id === activeQId;
+                const displayNum = (examMode === 'builtin120' && subj.isDefault) ? q.id : (qIdx + 1);
+
+                let btnClass = 'h-9 rounded-lg text-xs font-bold transition flex items-center justify-center cursor-pointer ';
+                if (isActive) btnClass += 'ring-2 ring-blue-600 ring-offset-1 ';
+
+                if (rec && rec.isSubmitted) {
+                    btnClass += rec.isCorrect
+                        ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                        : 'bg-rose-500 text-white hover:bg-rose-600';
+                } else {
+                    btnClass += isActive
+                        ? 'bg-blue-100 text-blue-900 border border-blue-400'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = btnClass;
+                btn.textContent = displayNum;
+                btn.onclick = () => jumpToQuestionByIndex(qIdx);
+                grid.appendChild(btn);
+            });
+        }
+
+        function updateHeaderStats() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            const total = pool.length;
+            let submittedCount = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+
+            pool.forEach(q => {
+                const r = subj.records?.[q.id];
+                if (r && r.isSubmitted) {
+                    submittedCount++;
+                    if (r.isCorrect) correctCount++;
+                    else wrongCount++;
+                }
+            });
+
+            const accuracy = submittedCount > 0 ? Math.round((correctCount / submittedCount) * 100) : 0;
+            const progressPct = total > 0 ? Math.round((submittedCount / total) * 100) : 0;
+
+            document.getElementById('header-progress').textContent = `${submittedCount} / ${total}`;
+            document.getElementById('header-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('top-progress-bar').style.width = `${progressPct}%`;
+            document.getElementById('wrong-count-badge').textContent = wrongCount;
+            document.getElementById('filter-all-count').textContent = total;
+            document.getElementById('subject-summary-badge').textContent = `선택 과목: ${subj.name}`;
+            updateStudioCountsUI();
+        }
+
+        function renderAll() {
+            updateHeaderStats();
+            renderQuestion();
+            renderPalette();
+        }
+
+        function showHostingModal() {
+            document.getElementById('hosting-modal').classList.remove('hidden');
+        }
+
+        function closeHostingModal() {
+            document.getElementById('hosting-modal').classList.add('hidden');
+        }
+
+        function showReportModal() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            let g1Total = 0, g1Correct = 0;
+            let g2Total = 0, g2Correct = 0;
+            let submitted = 0, correct = 0;
+            const wrongList = [];
+
+            pool.forEach((q, idx) => {
+                const r = subj.records?.[q.id];
+                const isGroup1 = (examMode === 'builtin120' && subj.isDefault) ? (q.part === 1) : (q.sourceTag !== 'predicted');
+                if (isGroup1) g1Total++;
+                else g2Total++;
+
+                if (r && r.isSubmitted) {
+                    submitted++;
+                    if (r.isCorrect) {
+                        correct++;
+                        if (isGroup1) g1Correct++;
+                        else g2Correct++;
+                    } else {
+                        const displayNum = (examMode === 'builtin120' && subj.isDefault) ? q.id : (idx + 1);
+                        wrongList.push({ idx, stem: q.stem, displayNum });
+                    }
+                }
+            });
+
+            const total = pool.length;
+            const score100 = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const unanswered = total - submitted;
+
+            document.getElementById('report-modal-title').textContent = `${subj.name} 성적 리포트`;
+            document.getElementById('rep-score').textContent = `${score100}점`;
+            document.getElementById('rep-correct').textContent = `${correct} / ${total}`;
+            document.getElementById('rep-wrong').textContent = `${wrongList.length}개`;
+            document.getElementById('rep-unanswered').textContent = `${unanswered}개`;
+
+            if (examMode === 'builtin120' && subj.isDefault) {
+                document.getElementById('rep-bar1-label').textContent = 'Part 1. 퀴즈 공통 출제 (1~96번)';
+                document.getElementById('rep-bar2-label').textContent = 'Part 2. 기말 추가 복기 문항 (97~120번)';
+            } else {
+                document.getElementById('rep-bar1-label').textContent = '역대 기출문제 영역';
+                document.getElementById('rep-bar2-label').textContent = '기출 기반 예상문제 영역';
+            }
+
+            const p1Pct = g1Total > 0 ? Math.round((g1Correct / g1Total) * 100) : 0;
+            const p2Pct = g2Total > 0 ? Math.round((g2Correct / g2Total) * 100) : 0;
+            document.getElementById('rep-part1-text').textContent = `${g1Correct} / ${g1Total} (${p1Pct}%)`;
+            document.getElementById('rep-part1-bar').style.width = `${p1Pct}%`;
+            document.getElementById('rep-part2-text').textContent = `${g2Correct} / ${g2Total} (${p2Pct}%)`;
+            document.getElementById('rep-part2-bar').style.width = `${p2Pct}%`;
+
+            const wrongContainer = document.getElementById('rep-wrong-list');
+            wrongContainer.innerHTML = '';
+
+            if (wrongList.length === 0) {
+                wrongContainer.innerHTML = `<div class="text-sm text-slate-500 text-center py-6 bg-slate-50 rounded-xl border border-slate-200">채점된 오답 문항이 없습니다.</div>`;
+            } else {
+                wrongList.forEach(({ idx, stem, displayNum }) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full text-left p-3 rounded-xl bg-rose-50/60 hover:bg-rose-100/80 border border-rose-200 flex items-center justify-between gap-3 transition cursor-pointer';
+                    btn.onclick = () => {
+                        closeReportModal();
+                        jumpToQuestionByIndex(idx);
+                    };
+                    btn.innerHTML = `
+                        <div class="truncate text-xs sm:text-sm font-medium text-slate-800">
+                            <span class="font-bold text-rose-700 mr-1.5">[${displayNum}번]</span>${stem}
+                        </div>
+                        <span class="text-xs font-bold text-rose-600 shrink-0">복습 &rarr;</span>
+                    `;
+                    wrongContainer.appendChild(btn);
+                });
+            }
+
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        function startWrongReviewFromReport() {
+            closeReportModal();
+            applyFilterToCurrentPool('wrong');
+        }
+
+        function resetExamPrompt() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetExam() {
+            const pool = getActivePool();
+            const subj = getCurrentSubject();
+            if (subj.records) {
+                pool.forEach(q => {
+                    delete subj.records[q.id];
+                });
+            }
+            persistAppState();
+            closeResetModal();
+            applyFilterToCurrentPool('all');
+            showToast('현재 모드의 풀이 기록이 초기화되었습니다.');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAppState();
+            try {
+                const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+                if (savedKey) {
+                    document.getElementById('gemini-api-key-input').value = savedKey;
+                }
+            } catch (_) {}
+
+            renderSubjectSelector();
+            syncStudioInputs();
+            const subj = getCurrentSubject();
+            if (subj.isDefault) {
+                setExamMode('builtin120');
+            } else {
+                updateModeButtonsUI();
+                applyFilterToCurrentPool('all');
+            }
+        });
+    </script>
+</body>
+</html>
